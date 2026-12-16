@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'data/bezbedno_skladistenje_sesije.dart';
 import 'data/katalog_repository.dart';
 import 'data/mobilna_sesija.dart';
 import 'router.dart';
@@ -29,7 +30,8 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
   );
 
   late final KatalogRepository _katalog = HttpKatalogRepository(_api);
-  late final MobilnaSesija _sesija = MobilnaSesija(_api);
+  late final MobilnaSesija _sesija = MobilnaSesija(_api,
+      const BezbednoSkladisteSesije(kljuc: 'rent_a_luxury_mobilna_sesija'));
   late final Future<void> _obnovaSesije = _sesija.obnovi();
 
   late final ZakupRepository _zakupRepository = HttpZakupRepository(

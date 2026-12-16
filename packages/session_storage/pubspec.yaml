@@ -9,4 +9,3 @@ resolution: workspace
 dependencies:
   api_contract:
     path: ../api_contract
-  flutter_secure_storage: ^11.2.0

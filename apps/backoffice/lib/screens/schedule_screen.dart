@@ -360,7 +360,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: Image.asset(
                   'assets/predmeti/${zakup.predmet.id}.jpg',
-                  package: 'mobile',
                   height: visina,
                   fit: BoxFit.contain,
                   semanticLabel: zakup.predmet.naziv,

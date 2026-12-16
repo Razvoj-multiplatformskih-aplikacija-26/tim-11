@@ -20,12 +20,11 @@ dependencies:
     path: ../../packages/blocs
   domain:
     path: ../../packages/domain
-  mobile:
-    path: ../mobile
   ui_text:
     path: ../../packages/ui_text
   session_storage:
     path: ../../packages/session_storage
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:
@@ -34,3 +33,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/predmeti/

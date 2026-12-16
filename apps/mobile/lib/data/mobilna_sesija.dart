@@ -3,13 +3,11 @@ import 'package:api_contract/api_contract.dart';
 import 'package:session_storage/session_storage.dart';
 
 final class MobilnaSesija {
-  MobilnaSesija(this._api);
+  MobilnaSesija(this._api,this._skladiste);
 
   final RentApi _api;
+  final SkladisteSesije _skladiste;
 
-  final SkladisteSesije _skladiste = const BezbednoSkladisteSesije(
-    kljuc: 'rent_a_luxury_mobilna_sesija',
-  );
 
   PrijavaOdgovor? _sesija;
 
