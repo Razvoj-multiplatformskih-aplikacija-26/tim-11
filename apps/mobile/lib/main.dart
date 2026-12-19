@@ -10,6 +10,12 @@ import 'data/katalog_repository.dart';
 import 'data/mobilna_sesija.dart';
 import 'router.dart';
 
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'data/drift_izvor_zakupa.dart';
+import 'data/lokalna_baza/lokalna_baza.dart';
+
 void main() => runApp(const RentALuxuryApp());
 
 class RentALuxuryApp extends StatefulWidget {
@@ -39,6 +45,20 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
     procitajToken: () => _sesija.token,
   );
 
+  late final LokalnaBaza _baza = LokalnaBaza(
+    driftDatabase(
+      name: 'rent_a_luxury',
+      native: const DriftNativeOptions(
+        databaseDirectory: getApplicationSupportDirectory,
+      ),
+    ),
+  );
+
+  late final IzvorZakupa _izvorZakupa = DriftIzvorZakupa(
+    baza: _baza,
+    server: _zakupRepository,
+  );
+
   late final NoviZakupRepository _noviZakupRepository = HttpNoviZakupRepository(
     api: _api,
     procitajToken: () => _sesija.token,
@@ -47,6 +67,7 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
   @override
   void dispose() {
     _api.zatvori();
+    _baza.close();
     super.dispose();
   }
 
@@ -74,6 +95,7 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
         RepositoryProvider<MobilnaSesija>.value(value: _sesija),
         RepositoryProvider<RentApi>.value(value: _api),
         RepositoryProvider<ZakupRepository>.value(value: _zakupRepository),
+        RepositoryProvider<IzvorZakupa>.value(value: _izvorZakupa),
         RepositoryProvider<NoviZakupRepository>.value(
           value: _noviZakupRepository,
         ),

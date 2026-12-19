@@ -32,6 +32,10 @@ dependencies:
   session_storage:
     path: ../../packages/session_storage
   flutter_secure_storage: ^11.2.0
+  drift: ^2.36.0
+  drift_flutter: ^0.3.1
+  path_provider: ^2.1.6
+  stream_transform: ^2.1.1
 
 dev_dependencies:
   http: ^1.6.0
@@ -39,6 +43,8 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
+  drift_dev: ^2.36.0
+  build_runner: ^2.17.0
 
 flutter:
   uses-material-design: true
