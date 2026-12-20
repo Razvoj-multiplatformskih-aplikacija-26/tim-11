@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 
 import '../rezultat.dart';
 import 'zakup.dart';
+import '../identifikatori.dart';
 
 @immutable
 final class SnimakZakupa{
@@ -18,5 +19,9 @@ abstract interface class IzvorZakupa {
   Stream<SnimakZakupa?> posmatraj();
 
   Future<Rezultat<DateTime>> osvezi();
+
+  Future<Rezultat<Zakup>> plati(ZakupId id);
+
+  Future<Rezultat<Zakup>> otkazi(ZakupId id);
 
 }

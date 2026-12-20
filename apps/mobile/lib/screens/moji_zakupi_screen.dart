@@ -19,19 +19,12 @@ class MojiZakupiScreen extends StatefulWidget {
 class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
   bool _odjavaUToku = false;
 
-  @override
-  void initState() {
-    super.initState();
-    if (context.read<MobilnaSesija>().token != null) {
-      context.read<ZakupiBloc>().add(const ZatrazeniZakupi());
-    }
-  }
 
   Future<void> _prijaviSe() async {
     final prijavljen = await zatraziPrijavuZakupca(context);
     if (!mounted || !prijavljen) return;
 
-    context.read<ZakupiBloc>().add(const ZatrazeniZakupi());
+    context.read<LokalniZakupiBloc>().add(const OsvezavanjeZakupaZatrazeno());
     setState(() {});
   }
 
@@ -53,10 +46,58 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
     }
   }
 
-  Future<void> _osvezi() {
-    final dogadjaj = OsvezeniZakupi();
-    context.read<ZakupiBloc>().add(dogadjaj);
-    return dogadjaj.handled;
+  Future<void> _osvezi() async {
+    final bloc = context.read<LokalniZakupiBloc>();
+    bloc.add(const OsvezavanjeZakupaZatrazeno());
+    await bloc.stream.firstWhere((s) => !s.osvezavanjeUToku);
+  }
+  Widget _sadrzaj(LokalniZakupiState stanje) {
+    final snimak = stanje.snimak;
+
+    if (snimak == null) {
+      if (!stanje.procitano || stanje.osvezavanjeUToku) {
+        return const Center(child: CircularProgressIndicator());
+      }
+
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(stanje.greska?.poruka ?? 'Zakupi još nisu preuzeti.'),
+            TextButton(
+              onPressed: _osvezi,
+              child: const Text('Pokušaj ponovo'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final zakupi = snimak.zakupi;
+
+    return RefreshIndicator(
+      onRefresh: _osvezi,
+      child: zakupi.isEmpty
+          ? ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: const [
+          SizedBox(height: 120),
+          Center(child: Text('Još nemaš nijedan zakup.')),
+        ],
+      )
+          : ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        itemCount: zakupi.length,
+        itemBuilder: (context, i) {
+          final zakup = zakupi[i];
+          return ZakupKartica(
+            zakup: zakup,
+            onTap: () => context.push('/zakupi/${zakup.id.value}'),
+          );
+        },
+      ),
+    );
   }
 
   @override
@@ -89,65 +130,29 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
                 child: const Text('Prijavi se da vidiš svoje zakupe'),
               ),
             )
-          : BlocConsumer<ZakupiBloc, ZakupiState>(
-              listener: (context, stanje) async {
-                if (stanje case ZakupiGreska(
-                  greska: ServerskaGreska(kod: 'potrebna_prijava'),
-                )) {
-                  try {
-                    await sesija.zaboraviToken(token);
-                  } on Exception {
-                    // Sesija je već uklonjena iz memorije.
-                  }
-                  if (!mounted || !context.mounted) return;
-                  setState(() {});
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Prijava je istekla. Prijavi se ponovo.'),
-                    ),
-                  );
-                }
-              },
-              builder: (context, stanje) => switch (stanje) {
-                ZakupiUcitavanje() => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                ZakupiPrazno() => const Center(
-                  child: Text('Još nemaš nijedan zakup.'),
-                ),
-                ZakupiGreska(:final greska) => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        greska is DomenskaGreska
-                            ? greska.poruka
-                            : 'Zakupi trenutno nisu dostupni.',
-                      ),
-                      TextButton(
-                        onPressed: _osvezi,
-                        child: const Text('Pokušaj ponovo'),
-                      ),
-                    ],
-                  ),
-                ),
-                ZakupiUcitani(:final zakupi) => RefreshIndicator(
-                  onRefresh: _osvezi,
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(12),
-                    itemCount: zakupi.length,
-                    itemBuilder: (context, i) {
-                      final zakup = zakupi[i];
-                      return ZakupKartica(
-                        zakup: zakup,
-                        onTap: () => context.push('/zakupi/${zakup.id.value}'),
-                      );
-                    },
-                  ),
-                ),
-              },
-            ),
+          : BlocConsumer<LokalniZakupiBloc, LokalniZakupiState>(
+        listenWhen: (prethodno, sledece) =>
+        prethodno.greska != sledece.greska,
+        listener: (context, stanje) async {
+          if (stanje.greska case ServerskaGreska(
+          kod: 'potrebna_prijava',
+          )) {
+            try {
+              await sesija.zaboraviToken(token);
+            } on Exception {
+              // Sesija je već uklonjena iz memorije.
+            }
+            if (!mounted || !context.mounted) return;
+            setState(() {});
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Prijava je istekla. Prijavi se ponovo.'),
+              ),
+            );
+          }
+        },
+        builder: (context, stanje) => _sadrzaj(stanje),
+      ),
     );
   }
 }

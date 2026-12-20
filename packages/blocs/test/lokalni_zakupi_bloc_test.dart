@@ -23,6 +23,12 @@ final class _LazniIzvor implements IzvorZakupa{
     return odgovor;
   }
 
+
+  @override
+  Future<Rezultat<Zakup>> plati(ZakupId id) => throw UnimplementedError();
+
+  @override
+  Future<Rezultat<Zakup>> otkazi(ZakupId id) => throw UnimplementedError();
 }
 
 final _snimak = SnimakZakupa(

@@ -12,6 +12,15 @@ final class LokalniZakupiBloc
       : super(const LokalniZakupiState()) {
         on<ZapocetoSlusanje>(_slusaj);
         on<OsvezavanjeZakupaZatrazeno> (_osvezi);
+        on<PlacanjeZakupaZatrazeno>(
+              (event, emit) => _akcija(emit, event.id, izvor.plati),
+        );
+        on<OtkazivanjeZakupaZatrazeno>(
+              (event, emit) => _akcija(emit, event.id, izvor.otkazi),
+        );
+        on<ObavestenjeProcitano>(
+              (event, emit) => emit(state.copyWith(bezObavestenja: true)),
+        );
   }
 
   final IzvorZakupa izvor;
@@ -24,13 +33,7 @@ final class LokalniZakupiBloc
     add(const OsvezavanjeZakupaZatrazeno());
     await emit.forEach<SnimakZakupa?>(
       izvor.posmatraj(),
-      onData: (snimak) => LokalniZakupiState(
-        procitano: true,
-        snimak: snimak,
-        veza: state.veza,
-        osvezavanjeUToku: state.osvezavanjeUToku,
-        greska: state.greska,
-      ),
+      onData: (snimak) => state.saSnimkom(snimak),
     );
   }
 
@@ -57,6 +60,35 @@ final class LokalniZakupiBloc
           greska: greska,
         ),
       });
+  }
+
+  Future<void> _akcija(
+      Emitter<LokalniZakupiState> emit,
+      ZakupId id,
+      Future<Rezultat<Zakup>> Function(ZakupId) akcija,
+      ) async {
+    if (state.akcijaUToku != null) return;
+
+    emit(state.copyWith(akcijaUToku: id, bezObavestenja: true));
+
+    final rezultat = await akcija(id);
+
+    switch (rezultat) {
+      case Uspeh(:final vrednost):
+        emit(
+          state.copyWith(bezAkcije: true, obavestenje: AkcijaUspela(vrednost)),
+        );
+
+      case Neuspeh(:final greska):
+        emit(
+          state.copyWith(
+            bezAkcije: true,
+            obavestenje: AkcijaOdbijena(greska),
+            veza: _bezVeze(greska) ? StanjeVeze.bezVeze : StanjeVeze.povezan,
+          ),
+        );
+        add(const OsvezavanjeZakupaZatrazeno());
+    }
   }
 
 

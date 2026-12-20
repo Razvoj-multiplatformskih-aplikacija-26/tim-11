@@ -100,8 +100,17 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
           value: _noviZakupRepository,
         ),
       ],
-      child: BlocProvider(
-        create: (_) => ZakupiBloc(zakupRepository: _zakupRepository),
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => ZakupiBloc(zakupRepository: _zakupRepository),
+          ),
+          BlocProvider(
+            create: (_) =>
+            LokalniZakupiBloc(izvor: _izvorZakupa)
+              ..add(const ZapocetoSlusanje()),
+          ),
+        ],
         child: MaterialApp.router(
           title: 'Rent a Luxury',
           debugShowCheckedModeBanner: false,

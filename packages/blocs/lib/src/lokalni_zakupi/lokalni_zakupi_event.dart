@@ -13,3 +13,19 @@ final class ZapocetoSlusanje extends LokalniZakupiEvent {
 final class OsvezavanjeZakupaZatrazeno extends LokalniZakupiEvent {
   const OsvezavanjeZakupaZatrazeno();
 }
+
+final class PlacanjeZakupaZatrazeno extends LokalniZakupiEvent {
+  const PlacanjeZakupaZatrazeno(this.id);
+
+  final ZakupId id;
+}
+
+final class OtkazivanjeZakupaZatrazeno extends LokalniZakupiEvent {
+  const OtkazivanjeZakupaZatrazeno(this.id);
+
+  final ZakupId id;
+}
+
+final class ObavestenjeProcitano extends LokalniZakupiEvent {
+  const ObavestenjeProcitano();
+}

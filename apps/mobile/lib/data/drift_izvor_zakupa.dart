@@ -82,4 +82,34 @@ final class DriftIzvorZakupa implements IzvorZakupa {
         return Uspeh(vreme);
     }
   }
+
+  @override
+  Future<Rezultat<Zakup>> plati(ZakupId id) => _izvrsi(
+    server.promeniStatusZakupa(id: id, noviZakup: const Placen()),
+  );
+
+  @override
+  Future<Rezultat<Zakup>> otkazi(ZakupId id) =>
+      _izvrsi(server.otkaziZakup(id));
+
+  Future<Rezultat<Zakup>> _izvrsi(Future<Rezultat<Zakup>> poziv) async {
+    final rezultat = await poziv;
+
+    if (rezultat case Uspeh(:final vrednost)) {
+      final dto = zakupZaApi(vrednost);
+
+      await baza
+          .into(baza.sacuvaniZakupi)
+          .insertOnConflictUpdate(
+        SacuvaniZakupiCompanion.insert(
+          id: dto.id,
+          datumOd: dto.datumOd,
+          ugovor: jsonEncode(dto.toJson()),
+        ),
+      );
+    }
+
+    return rezultat;
+  }
+
 }
