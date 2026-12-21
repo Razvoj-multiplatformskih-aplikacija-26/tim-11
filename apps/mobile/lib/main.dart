@@ -103,9 +103,6 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
-            create: (_) => ZakupiBloc(zakupRepository: _zakupRepository),
-          ),
-          BlocProvider(
             create: (_) =>
             LokalniZakupiBloc(izvor: _izvorZakupa)
               ..add(const ZapocetoSlusanje()),

@@ -108,7 +108,7 @@ class _FormaZakupaState extends State<_FormaZakupa> {
     NoviZakupStanje stanje,
   ) async {
     if (stanje.poslatId != null) {
-      context.read<ZakupiBloc>().add(const ZatrazeniZakupi());
+      context.read<LokalniZakupiBloc>().add(const OsvezavanjeZakupaZatrazeno());
 
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Zahtev je poslat.')));

@@ -140,7 +140,7 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
             try {
               await sesija.zaboraviToken(token);
             } on Exception {
-              // Sesija je već uklonjena iz memorije.
+
             }
             if (!mounted || !context.mounted) return;
             setState(() {});

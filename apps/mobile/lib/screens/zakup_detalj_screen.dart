@@ -18,52 +18,46 @@ class ZakupDetaljScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<ZakupiBloc, ZakupiState>(
+    return BlocConsumer<LokalniZakupiBloc, LokalniZakupiState>(
       listenWhen: (prethodno, sledece) =>
-          sledece is ZakupiUcitani &&
           sledece.obavestenje != null &&
-          (prethodno is! ZakupiUcitani ||
-              prethodno.obavestenje != sledece.obavestenje),
+          prethodno.obavestenje != sledece.obavestenje,
       listener: (context, stanje) {
-        final obavestenje = (stanje as ZakupiUcitani).obavestenje;
-
-        final poruka = switch (obavestenje) {
-          ZakupOtkazan(:final zakup) when zakup.id == id => 'Zakup je otkazan.',
-          OtkazivanjeOdbijeno(:final greska) when greska is DomenskaGreska =>
-            greska.poruka,
-          PromenaZakupaOdbijena(:final greska) => greska.poruka,
+        final poruka = switch (stanje.obavestenje) {
+          AkcijaUspela(:final zakup) when zakup.id == id =>
+            switch (zakup.status) {
+              Placen() => 'Zakup je plaćen.',
+              Otkazan(besplatno: true) => 'Zakup je otkazan bez naknade.',
+              Otkazan() => 'Zakup je otkazan uz naknadu.',
+              _ => null,
+            },
+          AkcijaOdbijena(:final greska) => greska.poruka,
           _ => null,
         };
 
-        if (poruka == null) return;
+        if (poruka != null) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(poruka)));
+        }
 
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(poruka)));
-
-        context.read<ZakupiBloc>().add(const ObavestenjePotvrdjeno());
+        context.read<LokalniZakupiBloc>().add(const ObavestenjeProcitano());
       },
       builder: (context, stanje) {
-        if (stanje is ZakupiUcitani) {
-          for (final zakup in stanje.zakupi) {
-            if (zakup.id == id) {
-              return _Sadrzaj(
-                zakup: zakup,
-                otkazivanjeUToku: stanje.otkazivanje == id,
-              );
-            }
+        for (final zakup in stanje.snimak?.zakupi ?? const <Zakup>[]) {
+          if (zakup.id == id) {
+            return _Sadrzaj(
+              zakup: zakup,
+              akcijaUToku: stanje.akcijaUToku != null,
+            );
           }
         }
 
         return Scaffold(
           appBar: AppBar(title: const Text('Detalj zakupa')),
           body: Center(
-            child: switch (stanje) {
-              ZakupiUcitavanje() => const CircularProgressIndicator(),
-              ZakupiGreska(:final greska) when greska is DomenskaGreska => Text(
-                greska.poruka,
-              ),
-              _ => const Text('Zakup nije dostupan.'),
-            },
+            child: stanje.procitano
+                ? const Text('Zakup nije dostupan.')
+                : const CircularProgressIndicator(),
           ),
         );
       },
@@ -72,10 +66,10 @@ class ZakupDetaljScreen extends StatelessWidget {
 }
 
 class _Sadrzaj extends StatelessWidget {
-  const _Sadrzaj({required this.zakup, required this.otkazivanjeUToku});
+  const _Sadrzaj({required this.zakup, required this.akcijaUToku});
 
   final Zakup zakup;
-  final bool otkazivanjeUToku;
+  final bool akcijaUToku;
 
   bool get _mozeDaPlati =>
       imaPravoNaAkciju(
@@ -139,16 +133,16 @@ class _Sadrzaj extends StatelessWidget {
           TimelineZakupa(zakup: zakup),
           if (_mozeDaPlati)
             FilledButton.icon(
-              onPressed: otkazivanjeUToku ? null : () => _plati(context),
+              onPressed: akcijaUToku ? null : () => _plati(context),
               icon: const Icon(Icons.payment),
               label: const Text('Plati'),
             ),
           if (_mozeDaOtkaze) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: otkazivanjeUToku ? null : () => _otkazi(context),
+              onPressed: akcijaUToku ? null : () => _otkazi(context),
               icon: const Icon(Icons.cancel_outlined),
-              label: Text(otkazivanjeUToku ? 'Otkazivanje…' : 'Otkaži zakup'),
+              label: Text(akcijaUToku ? 'Sačekaj…' : 'Otkaži zakup'),
             ),
           ],
         ],
@@ -157,7 +151,7 @@ class _Sadrzaj extends StatelessWidget {
   }
 
   Future<void> _plati(BuildContext context) async {
-    if (!_mozeDaPlati || otkazivanjeUToku) return;
+    if (!_mozeDaPlati || akcijaUToku) return;
 
     final potvrdjeno = await showDialog<bool>(
       context: context,
@@ -183,13 +177,12 @@ class _Sadrzaj extends StatelessWidget {
 
     if (potvrdjeno != true || !context.mounted) return;
 
-    context.read<ZakupiBloc>().add(
-      PromenaStatusaZakupa(id: zakup.id, noviStatus: const Placen()),
-    );
+    context.read<LokalniZakupiBloc>().add(PlacanjeZakupaZatrazeno(zakup.id));
+
   }
 
   Future<void> _otkazi(BuildContext context) async {
-    if (!_mozeDaOtkaze || otkazivanjeUToku) return;
+    if (!_mozeDaOtkaze || akcijaUToku) return;
 
     final besplatno = besplatnoOtkazivanje(zakup, sada: DateTime.now());
 
@@ -221,7 +214,7 @@ class _Sadrzaj extends StatelessWidget {
 
     if (potvrdjeno != true || !context.mounted) return;
 
-    context.read<ZakupiBloc>().add(OtkazivanjeZakupa(zakup.id));
+    context.read<LokalniZakupiBloc>().add(OtkazivanjeZakupaZatrazeno(zakup.id));
   }
 }
 
