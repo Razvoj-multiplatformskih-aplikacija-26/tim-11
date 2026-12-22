@@ -24,4 +24,6 @@ abstract interface class IzvorZakupa {
 
   Future<Rezultat<Zakup>> otkazi(ZakupId id);
 
+  Future<void> obrisiSve();
+
 }

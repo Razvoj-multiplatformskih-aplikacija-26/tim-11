@@ -57,15 +57,20 @@ final class MobilnaSesija {
     _sesija = sesija;
   }
 
-  Future<void> odjaviSe() async {
-    final sesija = _sesija;
-    if (sesija == null) return;
+  Future<bool> odjaviSe() async {
+    final token = _sesija?.token;
+    if (token == null) return true;
 
-    final token = sesija.token;
-    if (token == null) return;
+    var serverPotvrdio = true;
 
-    await _api.odjaviSe(token: token);
+    try {
+      await _api.odjaviSe(token: token);
+    } on ApiIzuzetak {
+      serverPotvrdio = false;
+    }
+
     await zaboraviToken(token);
+    return serverPotvrdio;
   }
 
   Future<void> zaboraviToken(String odbijeniToken) async {

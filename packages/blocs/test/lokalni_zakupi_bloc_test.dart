@@ -18,6 +18,9 @@ final class _LazniIzvor implements IzvorZakupa{
   Stream<SnimakZakupa?> posmatraj() => _baza.stream;
 
   @override
+  Future<void> obrisiSve() async => bazaEmituje(null);
+
+  @override
   Future<Rezultat<DateTime>> osvezi() async{
     brojOsvezavanja++;
     return odgovor;

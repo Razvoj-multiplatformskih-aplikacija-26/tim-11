@@ -8,6 +8,7 @@ import '../text/poruke_gresaka.dart';
 import '../widgets/slika_predmeta.dart';
 import '../widgets/status_oznaka.dart';
 import '../widgets/timeline_zakupa.dart';
+import '../widgets/traka_veze.dart';
 
 final _datum = DateFormat('d. M. yyyy.');
 
@@ -48,6 +49,7 @@ class ZakupDetaljScreen extends StatelessWidget {
             return _Sadrzaj(
               zakup: zakup,
               akcijaUToku: stanje.akcijaUToku != null,
+              traka: TrakaVeze(stanje: stanje),
             );
           }
         }
@@ -66,10 +68,15 @@ class ZakupDetaljScreen extends StatelessWidget {
 }
 
 class _Sadrzaj extends StatelessWidget {
-  const _Sadrzaj({required this.zakup, required this.akcijaUToku});
+  const _Sadrzaj({
+    required this.zakup,
+    required this.akcijaUToku,
+    required this.traka,
+  });
 
   final Zakup zakup;
   final bool akcijaUToku;
+  final Widget traka;
 
   bool get _mozeDaPlati =>
       imaPravoNaAkciju(
@@ -94,57 +101,64 @@ class _Sadrzaj extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Detalj zakupa')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Column(
         children: [
-          SlikaPredmeta(
-            predmet: predmet,
-            sirina: double.infinity,
-            visina: 260,
-            zaobljenje: 16,
-          ),
-          const SizedBox(height: 16),
-          Text(predmet.brend, style: tekst.labelLarge),
-          Text(predmet.naziv, style: tekst.headlineSmall),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: StatusOznaka(status: zakup.status),
-          ),
-          const SizedBox(height: 16),
-          _Red('Preuzimanje', _datum.format(zakup.datumOd)),
-          _Red('Vraćanje', _datum.format(zakup.datumDo)),
-          _Red('Broj dana', '${zakup.brojDana}'),
-          _Red('Cena po danu', '${predmet.cenaPoDanu} €'),
-          _Red('Ukupno', '${zakup.ukupnaCena} €'),
-          _Red('Depozit', '${predmet.depozit} €'),
-          _Red('Vlasnik', predmet.vlasnik),
-          if (zakup.status case Zavrsen(depozitVracen: final bool vracen))
-            _Red('Odluka o depozitu', vracen ? 'Vraćen' : 'Naplaćen'),
-          if (zakup.status case Odbijen(:final razlog))
-            _Red('Razlog odbijanja', razlog),
-          if (zakup.status case Otkazan(:final besplatno))
-            _Red('Otkazivanje', besplatno ? 'besplatno' : 'uz naknadu'),
-          if (zakup.status case Sporan(:final opis))
-            _Red('Opis problema', opis),
-          const SizedBox(height: 24),
-          Text('Tok zakupa', style: tekst.titleMedium),
-          const SizedBox(height: 12),
-          TimelineZakupa(zakup: zakup),
-          if (_mozeDaPlati)
-            FilledButton.icon(
-              onPressed: akcijaUToku ? null : () => _plati(context),
-              icon: const Icon(Icons.payment),
-              label: const Text('Plati'),
+          traka,
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                SlikaPredmeta(
+                  predmet: predmet,
+                  sirina: double.infinity,
+                  visina: 260,
+                  zaobljenje: 16,
+                ),
+                const SizedBox(height: 16),
+                Text(predmet.brend, style: tekst.labelLarge),
+                Text(predmet.naziv, style: tekst.headlineSmall),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: StatusOznaka(status: zakup.status),
+                ),
+                const SizedBox(height: 16),
+                _Red('Preuzimanje', _datum.format(zakup.datumOd)),
+                _Red('Vraćanje', _datum.format(zakup.datumDo)),
+                _Red('Broj dana', '${zakup.brojDana}'),
+                _Red('Cena po danu', '${predmet.cenaPoDanu} €'),
+                _Red('Ukupno', '${zakup.ukupnaCena} €'),
+                _Red('Depozit', '${predmet.depozit} €'),
+                _Red('Vlasnik', predmet.vlasnik),
+                if (zakup.status case Zavrsen(depozitVracen: final bool vracen))
+                  _Red('Odluka o depozitu', vracen ? 'Vraćen' : 'Naplaćen'),
+                if (zakup.status case Odbijen(:final razlog))
+                  _Red('Razlog odbijanja', razlog),
+                if (zakup.status case Otkazan(:final besplatno))
+                  _Red('Otkazivanje', besplatno ? 'besplatno' : 'uz naknadu'),
+                if (zakup.status case Sporan(:final opis))
+                  _Red('Opis problema', opis),
+                const SizedBox(height: 24),
+                Text('Tok zakupa', style: tekst.titleMedium),
+                const SizedBox(height: 12),
+                TimelineZakupa(zakup: zakup),
+                if (_mozeDaPlati)
+                  FilledButton.icon(
+                    onPressed: akcijaUToku ? null : () => _plati(context),
+                    icon: const Icon(Icons.payment),
+                    label: const Text('Plati'),
+                  ),
+                if (_mozeDaOtkaze) ...[
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: akcijaUToku ? null : () => _otkazi(context),
+                    icon: const Icon(Icons.cancel_outlined),
+                    label: Text(akcijaUToku ? 'Sačekaj…' : 'Otkaži zakup'),
+                  ),
+                ],
+              ],
             ),
-          if (_mozeDaOtkaze) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: akcijaUToku ? null : () => _otkazi(context),
-              icon: const Icon(Icons.cancel_outlined),
-              label: Text(akcijaUToku ? 'Sačekaj…' : 'Otkaži zakup'),
-            ),
-          ],
+          ),
         ],
       ),
     );
@@ -178,7 +192,6 @@ class _Sadrzaj extends StatelessWidget {
     if (potvrdjeno != true || !context.mounted) return;
 
     context.read<LokalniZakupiBloc>().add(PlacanjeZakupaZatrazeno(zakup.id));
-
   }
 
   Future<void> _otkazi(BuildContext context) async {

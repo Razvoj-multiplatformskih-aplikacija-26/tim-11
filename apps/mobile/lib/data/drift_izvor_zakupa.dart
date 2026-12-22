@@ -92,6 +92,12 @@ final class DriftIzvorZakupa implements IzvorZakupa {
   Future<Rezultat<Zakup>> otkazi(ZakupId id) =>
       _izvrsi(server.otkaziZakup(id));
 
+  @override
+  Future<void> obrisiSve() => baza.transaction(() async {
+    await baza.delete(baza.sacuvaniZakupi).go();
+    await baza.delete(baza.osvezavanja).go();
+  });
+
   Future<Rezultat<Zakup>> _izvrsi(Future<Rezultat<Zakup>> poziv) async {
     final rezultat = await poziv;
 

@@ -8,6 +8,7 @@ import '../data/mobilna_sesija.dart';
 import '../text/poruke_gresaka.dart';
 import '../widgets/prijava_zakupca.dart';
 import '../widgets/zakup_kartica.dart';
+import '../widgets/traka_veze.dart';
 
 class MojiZakupiScreen extends StatefulWidget {
   const MojiZakupiScreen({super.key});
@@ -19,31 +20,43 @@ class MojiZakupiScreen extends StatefulWidget {
 class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
   bool _odjavaUToku = false;
 
-
   Future<void> _prijaviSe() async {
+    final izvor = context.read<IzvorZakupa>();
+    final bloc = context.read<LokalniZakupiBloc>();
+
     final prijavljen = await zatraziPrijavuZakupca(context);
     if (!mounted || !prijavljen) return;
 
-    context.read<LokalniZakupiBloc>().add(const OsvezavanjeZakupaZatrazeno());
-    setState(() {});
+    await izvor.obrisiSve();
+    bloc.add(const OsvezavanjeZakupaZatrazeno());
+
+    if (mounted) setState(() {});
   }
 
   Future<void> _odjaviSe() async {
     if (_odjavaUToku) return;
 
     final sesija = context.read<MobilnaSesija>();
+    final izvor = context.read<IzvorZakupa>();
+    final poruke = ScaffoldMessenger.of(context);
     setState(() => _odjavaUToku = true);
 
-    try {
-      await sesija.odjaviSe();
-    } on Exception {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Odjava nije u potpunosti uspela.')),
-      );
-    } finally {
-      if (mounted) setState(() => _odjavaUToku = false);
-    }
+    final serverPotvrdio = await sesija.odjaviSe();
+    await izvor.obrisiSve();
+
+    if (!mounted) return;
+    setState(() => _odjavaUToku = false);
+
+    poruke.showSnackBar(
+      SnackBar(
+        content: Text(
+          serverPotvrdio
+              ? 'Odjavljen si.'
+              : 'Odjavljen si na ovom telefonu. Server nije dostupan, '
+              'pa će prijava na serveru sama isteći.',
+        ),
+      ),
+    );
   }
 
   Future<void> _osvezi() async {
@@ -51,6 +64,7 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
     bloc.add(const OsvezavanjeZakupaZatrazeno());
     await bloc.stream.firstWhere((s) => !s.osvezavanjeUToku);
   }
+
   Widget _sadrzaj(LokalniZakupiState stanje) {
     final snimak = stanje.snimak;
 
@@ -64,10 +78,7 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(stanje.greska?.poruka ?? 'Zakupi još nisu preuzeti.'),
-            TextButton(
-              onPressed: _osvezi,
-              child: const Text('Pokušaj ponovo'),
-            ),
+            TextButton(onPressed: _osvezi, child: const Text('Pokušaj ponovo')),
           ],
         ),
       );
@@ -79,24 +90,24 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
       onRefresh: _osvezi,
       child: zakupi.isEmpty
           ? ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: const [
-          SizedBox(height: 120),
-          Center(child: Text('Još nemaš nijedan zakup.')),
-        ],
-      )
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: const [
+                SizedBox(height: 120),
+                Center(child: Text('Još nemaš nijedan zakup.')),
+              ],
+            )
           : ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(12),
-        itemCount: zakupi.length,
-        itemBuilder: (context, i) {
-          final zakup = zakupi[i];
-          return ZakupKartica(
-            zakup: zakup,
-            onTap: () => context.push('/zakupi/${zakup.id.value}'),
-          );
-        },
-      ),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(12),
+              itemCount: zakupi.length,
+              itemBuilder: (context, i) {
+                final zakup = zakupi[i];
+                return ZakupKartica(
+                  zakup: zakup,
+                  onTap: () => context.push('/zakupi/${zakup.id.value}'),
+                );
+              },
+            ),
     );
   }
 
@@ -131,28 +142,36 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
               ),
             )
           : BlocConsumer<LokalniZakupiBloc, LokalniZakupiState>(
-        listenWhen: (prethodno, sledece) =>
-        prethodno.greska != sledece.greska,
-        listener: (context, stanje) async {
-          if (stanje.greska case ServerskaGreska(
-          kod: 'potrebna_prijava',
-          )) {
-            try {
-              await sesija.zaboraviToken(token);
-            } on Exception {
-
-            }
-            if (!mounted || !context.mounted) return;
-            setState(() {});
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Prijava je istekla. Prijavi se ponovo.'),
+              listenWhen: (prethodno, sledece) =>
+                  prethodno.greska != sledece.greska,
+              listener: (context, stanje) async {
+                if (stanje.greska case ServerskaGreska(
+                  kod: 'potrebna_prijava',
+                ))
+                {
+                  final izvor = context.read<IzvorZakupa>();
+                  try {
+                    await sesija.zaboraviToken(token);
+                  } on Exception {
+                    //
+                  }
+                  await izvor.obrisiSve();
+                  if (!mounted || !context.mounted) return;
+                  setState(() {});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Prijava je istekla. Prijavi se ponovo.'),
+                    ),
+                  );
+                }
+              },
+              builder: (context, stanje) => Column(
+                children: [
+                  TrakaVeze(stanje: stanje),
+                  Expanded(child: _sadrzaj(stanje)),
+                ],
               ),
-            );
-          }
-        },
-        builder: (context, stanje) => _sadrzaj(stanje),
-      ),
+            ),
     );
   }
 }
