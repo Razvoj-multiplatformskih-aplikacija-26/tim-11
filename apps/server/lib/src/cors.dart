@@ -36,4 +36,7 @@ void _dodajCorsZaglavlja(MutableHeaders headers, String origin) {
   headers['Access-Control-Allow-Methods'] = ['GET, POST, OPTIONS'];
   headers['Access-Control-Allow-Headers'] = ['Content-Type, Authorization'];
   headers['Vary'] = ['Origin'];
+  headers['Access-Control-Allow-Headers'] = [
+    'Content-Type, Authorization, Idempotency-Key',
+  ];
 }

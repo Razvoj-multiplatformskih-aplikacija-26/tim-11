@@ -2,6 +2,7 @@ export 'src/zakup_dto.dart';
 export 'src/sesija_dto.dart';
 export 'src/akcija_zakupa_dto.dart';
 export 'src/dostupnost_dto.dart';
+export 'src/kljuc_operacije.dart';
 
 const putanjaZakupa = '/zakupi';
 

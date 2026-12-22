@@ -10,6 +10,7 @@ import 'package:rent_a_luxury_server/src/sesija_handler.dart';
 import 'package:rent_a_luxury_server/src/sesija_store.dart';
 import 'package:rent_a_luxury_server/src/zakup_handler.dart';
 import 'package:rent_a_luxury_server/src/zakup_store.dart';
+import 'package:rent_a_luxury_server/src/kljucevi_operacija.dart';
 
 Future<void> main() async {
   final env = Platform.environment;
@@ -120,14 +121,20 @@ Future<void> main() async {
     ),
   );
 
-  app.post(
-    putanjaAkcijeZakupa,
-    akcijaZakupaHandler(
-      store: zakupStore,
-      procitajSesiju: procitajSesiju,
-    ),
+  final kljucevi = KljuceviOperacija(
+    database,
+    procitajSesiju: procitajSesiju,
   );
 
+  app.post(
+    putanjaAkcijeZakupa,
+    kljucevi.jednom(
+      akcijaZakupaHandler(
+        store: zakupStore,
+        procitajSesiju: procitajSesiju,
+      ),
+    ),
+  );
   app.get(
     putanjaPredmeta,
     katalogHandler(database),

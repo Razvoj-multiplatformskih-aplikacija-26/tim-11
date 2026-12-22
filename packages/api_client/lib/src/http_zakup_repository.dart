@@ -88,8 +88,8 @@ final class HttpZakupRepository implements StranicniZakupRepository {
   }
 
   @override
-  Future<Rezultat<Zakup>> otkaziZakup(ZakupId id) =>
-      _izvrsiAkciju(id, akcijaZakupaZaApi(AkcijaZakupa.otkazi));
+  Future<Rezultat<Zakup>> otkaziZakup(ZakupId id, {String? kljuc}) =>
+      _izvrsiAkciju(id, akcijaZakupaZaApi(AkcijaZakupa.otkazi), kljuc: kljuc);
 
   @override
   void simulirajGresku() {
@@ -98,9 +98,15 @@ final class HttpZakupRepository implements StranicniZakupRepository {
 
   Future<Rezultat<Zakup>> _izvrsiAkciju(
     ZakupId id,
-    AkcijaZakupaZahtev zahtev,
-  ) => _izvrsi((token) async {
-    final dto = await api.izvrsiAkciju(id.value, zahtev, token: token);
+    AkcijaZakupaZahtev zahtev, {
+    String? kljuc,
+  }) => _izvrsi((token) async {
+    final dto = await api.izvrsiAkciju(
+      id.value,
+      zahtev,
+      token: token,
+      kljuc: kljuc,
+    );
 
     return zakupIzApi(dto);
   });

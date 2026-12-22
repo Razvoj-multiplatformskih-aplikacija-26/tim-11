@@ -8,7 +8,7 @@ abstract interface class ZakupRepository {
     required StatusZakupa noviZakup,
   });
 
-  Future<Rezultat<Zakup>> otkaziZakup(ZakupId id);
+  Future<Rezultat<Zakup>> otkaziZakup(ZakupId id, {String? kljuc});
 
   void simulirajGresku();
 }

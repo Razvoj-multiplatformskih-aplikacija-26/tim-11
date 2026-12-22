@@ -91,11 +91,13 @@ final class RentApi {
     String zakupId,
     AkcijaZakupaZahtev zahtev, {
     String? token,
+    String? kljuc,
   }) async {
     final json = await _posalji(
       'POST',
       akcijaZakupaPutanja(zakupId),
       token: token,
+      kljuc: kljuc,
       telo: zahtev.toJson(),
     );
 
@@ -108,6 +110,7 @@ final class RentApi {
     String metod,
     String putanja, {
     String? token,
+    String? kljuc,
     Map<String, Object?>? telo,
   }) async {
     final zahtev = http.Request(metod, adresaServera.resolve(putanja))
@@ -115,6 +118,9 @@ final class RentApi {
 
     if (!platform.sesijaUKolacicu && token != null) {
       zahtev.headers['Authorization'] = 'Bearer $token';
+    }
+    if (kljuc != null) {
+      zahtev.headers[zaglavljeKljucaOperacije] = kljuc;
     }
 
     if (telo != null) {

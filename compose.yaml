@@ -8,6 +8,7 @@ services:
       - ./db/002_demo_podaci.sql:/docker-entrypoint-initdb.d/002_demo_podaci.sql:ro
       - ./db/003_zastita_termina.sql:/docker-entrypoint-initdb.d/003_zastita_termina.sql:ro
       - ./db/004_sesije.sql:/docker-entrypoint-initdb.d/004_sesije.sql:ro
+      - ./db/005_kljucevi_operacija.sql:/docker-entrypoint-initdb.d/005_kljucevi_operacija.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
