@@ -24,49 +24,45 @@ final class DriftIzvorZakupa implements IzvorZakupa {
 
   @override
   Stream<SnimakZakupa?> posmatraj() {
-    final osvezavanje = (baza.select(baza.osvezavanja)
-      ..where((o) => o.id.equals(1)))
-        .watchSingleOrNull();
+    final osvezavanje = (baza.select(
+      baza.osvezavanja,
+    )..where((o) => o.id.equals(1))).watchSingleOrNull();
 
-    final zakupi = (baza.select(baza.sacuvaniZakupi)
-      ..orderBy([(z) => OrderingTerm.desc(z.datumOd)]))
-        .watch();
+    final zakupi = (baza.select(
+      baza.sacuvaniZakupi,
+    )..orderBy([(z) => OrderingTerm.desc(z.datumOd)])).watch();
 
-    final red = (baza.select(baza.redOperacija)
-      ..orderBy([(o) => OrderingTerm.asc(o.id)]))
-        .watch();
+    final red = (baza.select(
+      baza.redOperacija,
+    )..orderBy([(o) => OrderingTerm.asc(o.id)])).watch();
 
     final zakupiIRed = zakupi.combineLatest(
       red,
-          (redovi, operacije) => (redovi: redovi, operacije: operacije),
+      (redovi, operacije) => (redovi: redovi, operacije: operacije),
     );
 
-    return osvezavanje.combineLatest(
-      zakupiIRed,
-          (osvezeno, podaci) {
-        if (osvezeno == null) return null;
+    return osvezavanje.combineLatest(zakupiIRed, (osvezeno, podaci) {
+      if (osvezeno == null) return null;
 
-        final ja = korisnikId();
+      final ja = korisnikId();
 
-        return SnimakZakupa(
-          zakupi: [for (final r in podaci.redovi) _uZakup(r)],
-          osvezenoU: osvezeno.osvezenoU,
-          cekaju: {
-            for (final o in podaci.operacije)
-              if (o.korisnikId == ja && o.odbijanje == null)
-                ZakupId(o.zakupId),
-          },
-          odbijene: [
-            for (final o in podaci.operacije)
-              if (o.korisnikId == ja && o.odbijanje != null)
-                OdbijenaOperacija(
-                  zakupId: ZakupId(o.zakupId),
-                  razlog: o.odbijanje!,
-                ),
-          ],
-        );
-      },
-    );
+      return SnimakZakupa(
+        zakupi: [for (final r in podaci.redovi) _uZakup(r)],
+        osvezenoU: osvezeno.osvezenoU,
+        cekaju: {
+          for (final o in podaci.operacije)
+            if (o.korisnikId == ja && o.odbijanje == null) ZakupId(o.zakupId),
+        },
+        odbijene: [
+          for (final o in podaci.operacije)
+            if (o.korisnikId == ja && o.odbijanje != null)
+              OdbijenaOperacija(
+                zakupId: ZakupId(o.zakupId),
+                razlog: o.odbijanje!,
+              ),
+        ],
+      );
+    });
   }
 
   static Zakup _uZakup(SacuvaniZakupiData red) => zakupIzApi(
@@ -102,11 +98,11 @@ final class DriftIzvorZakupa implements IzvorZakupa {
           await baza
               .into(baza.osvezavanja)
               .insertOnConflictUpdate(
-            OsvezavanjaCompanion.insert(
-              id: const Value(1),
-              osvezenoU: vreme,
-            ),
-          );
+                OsvezavanjaCompanion.insert(
+                  id: const Value(1),
+                  osvezenoU: vreme,
+                ),
+              );
         });
 
         return Uspeh(vreme);
@@ -114,9 +110,8 @@ final class DriftIzvorZakupa implements IzvorZakupa {
   }
 
   @override
-  Future<Rezultat<Zakup>> plati(ZakupId id) => _izvrsi(
-    server.promeniStatusZakupa(id: id, noviZakup: const Placen()),
-  );
+  Future<Rezultat<Zakup>> plati(ZakupId id) =>
+      _izvrsi(server.promeniStatusZakupa(id: id, noviZakup: const Placen()));
 
   @override
   Future<Rezultat<Zakup>> otkazi(ZakupId id) async {
@@ -125,43 +120,45 @@ final class DriftIzvorZakupa implements IzvorZakupa {
       return const Neuspeh(ServerskaGreska('potrebna_prijava'));
     }
 
-    final sacuvan = await (baza.select(baza.sacuvaniZakupi)
-      ..where((z) => z.id.equals(id.value)))
-        .getSingleOrNull();
+    final sacuvan = await (baza.select(
+      baza.sacuvaniZakupi,
+    )..where((z) => z.id.equals(id.value))).getSingleOrNull();
 
     if (sacuvan == null) {
       return const Neuspeh(ServerskaGreska('zakup_nije_pronadjen'));
     }
 
     await baza.transaction(() async {
-      final vecCeka = await (baza.select(baza.redOperacija)
-        ..where(
-              (o) =>
-          o.korisnikId.equals(ja) &
-          o.zakupId.equals(id.value) &
-          o.akcija.equals('otkazi') &
-          o.odbijanje.isNull(),
-        ))
-          .getSingleOrNull();
+      final vecCeka =
+          await (baza.select(baza.redOperacija)..where(
+                (o) =>
+                    o.korisnikId.equals(ja) &
+                    o.zakupId.equals(id.value) &
+                    o.akcija.equals('otkazi') &
+                    o.odbijanje.isNull(),
+              ))
+              .getSingleOrNull();
 
       if (vecCeka != null) return;
 
-      await baza.into(baza.redOperacija).insert(
-        RedOperacijaCompanion.insert(
-          kljuc: _noviKljuc(),
-          korisnikId: ja,
-          zakupId: id.value,
-          akcija: 'otkazi',
-          napravljenoU: sada(),
-        ),
-      );
+      await baza
+          .into(baza.redOperacija)
+          .insert(
+            RedOperacijaCompanion.insert(
+              kljuc: _noviKljuc(),
+              korisnikId: ja,
+              zakupId: id.value,
+              akcija: 'otkazi',
+              napravljenoU: sada(),
+            ),
+          );
     });
 
     await posaljiRed();
 
-    final posle = await (baza.select(baza.sacuvaniZakupi)
-      ..where((z) => z.id.equals(id.value)))
-        .getSingleOrNull();
+    final posle = await (baza.select(
+      baza.sacuvaniZakupi,
+    )..where((z) => z.id.equals(id.value))).getSingleOrNull();
 
     return Uspeh(_uZakup(posle ?? sacuvan));
   }
@@ -177,13 +174,12 @@ final class DriftIzvorZakupa implements IzvorZakupa {
     final ja = korisnikId();
     if (ja == null) return;
 
-    await (baza.delete(baza.redOperacija)
-      ..where(
-            (o) =>
-        o.korisnikId.equals(ja) &
-        o.zakupId.equals(id.value) &
-        o.odbijanje.isNotNull(),
-      ))
+    await (baza.delete(baza.redOperacija)..where(
+          (o) =>
+              o.korisnikId.equals(ja) &
+              o.zakupId.equals(id.value) &
+              o.odbijanje.isNotNull(),
+        ))
         .go();
   }
 
@@ -200,17 +196,18 @@ final class DriftIzvorZakupa implements IzvorZakupa {
   Future<void> _sacuvaj(Zakup zakup) {
     final dto = zakupZaApi(zakup);
 
-    return baza.into(baza.sacuvaniZakupi).insertOnConflictUpdate(
-      SacuvaniZakupiCompanion.insert(
-        id: dto.id,
-        datumOd: dto.datumOd,
-        ugovor: jsonEncode(dto.toJson()),
-      ),
-    );
+    return baza
+        .into(baza.sacuvaniZakupi)
+        .insertOnConflictUpdate(
+          SacuvaniZakupiCompanion.insert(
+            id: dto.id,
+            datumOd: dto.datumOd,
+            ugovor: jsonEncode(dto.toJson()),
+          ),
+        );
   }
 
   bool _saljem = false;
-
 
   Future<void> posaljiRed() async {
     if (_saljem) return;
@@ -221,11 +218,12 @@ final class DriftIzvorZakupa implements IzvorZakupa {
         final ja = korisnikId();
         if (ja == null) return;
 
-        final operacija = await (baza.select(baza.redOperacija)
-          ..where((o) => o.korisnikId.equals(ja) & o.odbijanje.isNull())
-          ..orderBy([(o) => OrderingTerm.asc(o.id)])
-          ..limit(1))
-            .getSingleOrNull();
+        final operacija =
+            await (baza.select(baza.redOperacija)
+                  ..where((o) => o.korisnikId.equals(ja) & o.odbijanje.isNull())
+                  ..orderBy([(o) => OrderingTerm.asc(o.id)])
+                  ..limit(1))
+                .getSingleOrNull();
 
         if (operacija == null) return;
 
@@ -238,19 +236,19 @@ final class DriftIzvorZakupa implements IzvorZakupa {
           case Uspeh(:final vrednost):
             await baza.transaction(() async {
               await _sacuvaj(vrednost);
-              await (baza.delete(baza.redOperacija)
-                ..where((o) => o.id.equals(operacija.id)))
-                  .go();
+              await (baza.delete(
+                baza.redOperacija,
+              )..where((o) => o.id.equals(operacija.id))).go();
             });
 
           case Neuspeh(greska: ServerskaGreska(:final kod))
-          when _pokusajKasnije.contains(kod):
+              when _pokusajKasnije.contains(kod):
             return;
 
           case Neuspeh(:final greska):
-            await (baza.update(baza.redOperacija)
-              ..where((o) => o.id.equals(operacija.id)))
-                .write(
+            await (baza.update(
+              baza.redOperacija,
+            )..where((o) => o.id.equals(operacija.id))).write(
               RedOperacijaCompanion(
                 odbijanje: Value(
                   greska is ServerskaGreska ? greska.kod : 'odbijeno',
@@ -277,5 +275,4 @@ final class DriftIzvorZakupa implements IzvorZakupa {
     for (var i = 0; i < 16; i++)
       _slucajno.nextInt(256).toRadixString(16).padLeft(2, '0'),
   ].join();
-
 }

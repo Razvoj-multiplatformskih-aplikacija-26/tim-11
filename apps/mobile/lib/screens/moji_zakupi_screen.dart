@@ -54,7 +54,7 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
           serverPotvrdio
               ? 'Odjavljen si.'
               : 'Odjavljen si na ovom telefonu. Server nije dostupan, '
-              'pa će prijava na serveru sama isteći.',
+                    'pa će prijava na serveru sama isteći.',
         ),
       ),
     );
@@ -149,8 +149,7 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
               listener: (context, stanje) async {
                 if (stanje.greska case ServerskaGreska(
                   kod: 'potrebna_prijava',
-                ))
-                {
+                )) {
                   final izvor = context.read<IzvorZakupa>();
                   try {
                     await sesija.zaboraviToken(token);
@@ -167,23 +166,23 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
                   );
                 }
               },
-        builder: (context, stanje) => Column(
-          children: [
-            TrakaVeze(stanje: stanje),
-            for (final o in stanje.snimak?.odbijene ??
-                const <OdbijenaOperacija>[])
-              KarticaOdbijanja(
-                odbijena: o,
-                zakup: stanje.snimak!.zakupi
-                    .where((z) => z.id == o.zakupId)
-                    .firstOrNull,
-                onPotvrdi: () => context
-                    .read<LokalniZakupiBloc>()
-                    .add(OdbijanjePotvrdjeno(o.zakupId)),
+              builder: (context, stanje) => Column(
+                children: [
+                  TrakaVeze(stanje: stanje),
+                  for (final o
+                      in stanje.snimak?.odbijene ?? const <OdbijenaOperacija>[])
+                    KarticaOdbijanja(
+                      odbijena: o,
+                      zakup: stanje.snimak!.zakupi
+                          .where((z) => z.id == o.zakupId)
+                          .firstOrNull,
+                      onPotvrdi: () => context.read<LokalniZakupiBloc>().add(
+                        OdbijanjePotvrdjeno(o.zakupId),
+                      ),
+                    ),
+                  Expanded(child: _sadrzaj(stanje)),
+                ],
               ),
-            Expanded(child: _sadrzaj(stanje)),
-          ],
-        ),
             ),
     );
   }

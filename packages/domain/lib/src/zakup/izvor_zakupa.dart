@@ -4,7 +4,6 @@ import '../rezultat.dart';
 import 'zakup.dart';
 import '../identifikatori.dart';
 
-
 @immutable
 final class OdbijenaOperacija {
   const OdbijenaOperacija({required this.zakupId, required this.razlog});
@@ -20,7 +19,7 @@ final class SnimakZakupa {
     required this.zakupi,
     required this.osvezenoU,
     this.cekaju = const {},
-    this.odbijene= const [],
+    this.odbijene = const [],
   });
 
   final List<Zakup> zakupi;
@@ -31,7 +30,6 @@ final class SnimakZakupa {
 }
 
 abstract interface class IzvorZakupa {
-
   Stream<SnimakZakupa?> posmatraj();
 
   Future<Rezultat<DateTime>> osvezi();
@@ -43,5 +41,4 @@ abstract interface class IzvorZakupa {
   Future<void> obrisiSve();
 
   Future<void> potvrdiOdbijanje(ZakupId id);
-
 }

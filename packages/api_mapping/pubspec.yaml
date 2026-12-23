@@ -11,3 +11,6 @@ dependencies:
     path: ../api_contract
   domain:
     path: ../domain
+
+dev_dependencies:
+  test: ^1.30.0

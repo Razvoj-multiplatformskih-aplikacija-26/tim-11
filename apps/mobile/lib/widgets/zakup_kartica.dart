@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:domain/domain.dart';
+
 import 'slika_predmeta.dart';
 import 'status_oznaka.dart';
 import 'oznaka_ceka_slanje.dart';
-
 
 final _datum = DateFormat('d. M. yyyy.');
 
@@ -63,17 +63,16 @@ class ZakupKartica extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-
-                Align(
-                  alignment: Alignment.bottomRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Status: ', style: tekst.bodySmall),
-                      StatusOznaka(status: zakup.status),
-                    ],
-                  ),
+              Align(
+                alignment: Alignment.bottomRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('Status: ', style: tekst.bodySmall),
+                    StatusOznaka(status: zakup.status),
+                  ],
                 ),
+              ),
             ],
           ),
         ),

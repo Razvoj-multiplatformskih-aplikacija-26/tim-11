@@ -17,7 +17,6 @@ import 'package:path_provider/path_provider.dart';
 import 'data/drift_izvor_zakupa.dart';
 import 'data/lokalna_baza/lokalna_baza.dart';
 
-
 void main() => runApp(const RentALuxuryApp());
 
 class RentALuxuryApp extends StatefulWidget {
@@ -38,8 +37,10 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
   );
 
   late final KatalogRepository _katalog = HttpKatalogRepository(_api);
-  late final MobilnaSesija _sesija = MobilnaSesija(_api,
-      const BezbednoSkladisteSesije(kljuc: 'rent_a_luxury_mobilna_sesija'));
+  late final MobilnaSesija _sesija = MobilnaSesija(
+    _api,
+    const BezbednoSkladisteSesije(kljuc: 'rent_a_luxury_mobilna_sesija'),
+  );
   late final Future<void> _obnovaSesije = _sesija.obnovi();
 
   late final ZakupRepository _zakupRepository = HttpZakupRepository(
@@ -106,8 +107,7 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(
-            create: (_) =>
-            LokalniZakupiBloc(
+            create: (_) => LokalniZakupiBloc(
               izvor: _izvorZakupa,
               baterija: PlatformaBaterije.instanca,
             )..add(const ZapocetoSlusanje()),

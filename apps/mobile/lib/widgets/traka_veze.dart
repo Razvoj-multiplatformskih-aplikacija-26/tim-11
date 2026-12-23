@@ -18,18 +18,18 @@ class TrakaVeze extends StatelessWidget {
     final (ikonica, tekst, boja) = stanje.osvezavanjeUToku
         ? (Icons.sync, 'Osvežavanje…', boje.primary)
         : switch (stanje.veza) {
-      StanjeVeze.povezan => (Icons.cloud_done, 'Povezano', boje.primary),
-      StanjeVeze.bezVeze => (
-      Icons.cloud_off,
-      'Nema veze sa serverom',
-      boje.error,
-      ),
-      StanjeVeze.nepoznato => (
-      Icons.cloud_queue,
-      'Provera veze…',
-      boje.outline,
-      ),
-    };
+            StanjeVeze.povezan => (Icons.cloud_done, 'Povezano', boje.primary),
+            StanjeVeze.bezVeze => (
+              Icons.cloud_off,
+              'Nema veze sa serverom',
+              boje.error,
+            ),
+            StanjeVeze.nepoznato => (
+              Icons.cloud_queue,
+              'Provera veze…',
+              boje.outline,
+            ),
+          };
 
     final osvezeno = stanje.snimak?.osvezenoU;
     final greska = stanje.greska;

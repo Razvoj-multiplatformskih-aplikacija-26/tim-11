@@ -21,10 +21,7 @@ NoviZakupZahtev noviZakupZaApi(UnosZakupa unos) => NoviZakupZahtev(
 
 DateTime _procitajDatum(String tekst) {
   if (!RegExp(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$').hasMatch(tekst)) {
-    throw FormatException(
-      'Očekivan je datum u formatu YYYY-MM-DD.',
-      tekst,
-    );
+    throw FormatException('Očekivan je datum u formatu YYYY-MM-DD.', tekst);
   }
 
   final datum = DateTime.tryParse(tekst);
@@ -98,9 +95,7 @@ StatusZakupaDto statusZaApi(StatusZakupa status) => switch (status) {
   Vracen() => const StatusZakupaDto(status: 'vracen'),
   Zavrsen(:final depozitVracen) => StatusZakupaDto(
     status: 'zavrsen',
-    podaci: {
-      'depozitVracen': ?depozitVracen,
-    },
+    podaci: {'depozitVracen': ?depozitVracen},
   ),
   Odbijen(:final razlog) => StatusZakupaDto(
     status: 'odbijen',
@@ -125,23 +120,14 @@ StatusZakupa statusIzApi(StatusZakupaDto dto) => switch (dto.status) {
   'placen' => const Placen(),
   'preuzet' => const Preuzet(),
   'vracen' => const Vracen(),
-  'zavrsen' => Zavrsen(
-    depozitVracen: dto.podaci['depozitVracen'] as bool?,
-  ),
-  'odbijen' => Odbijen(
-    razlog: dto.podaci['razlog'] as String,
-  ),
+  'zavrsen' => Zavrsen(depozitVracen: dto.podaci['depozitVracen'] as bool?),
+  'odbijen' => Odbijen(razlog: dto.podaci['razlog'] as String),
   'otkazan' => Otkazan(
     otkazanoU: DateTime.parse(dto.podaci['otkazanoU'] as String),
     besplatno: dto.podaci['besplatno'] as bool,
   ),
-  'sporan' => Sporan(
-    opis: dto.podaci['opis'] as String,
-  ),
-  _ => throw FormatException(
-    'Nepoznat status zakupa.',
-    dto.status,
-  ),
+  'sporan' => Sporan(opis: dto.podaci['opis'] as String),
+  _ => throw FormatException('Nepoznat status zakupa.', dto.status),
 };
 
 ZakupDto zakupZaApi(Zakup zakup) => ZakupDto(
@@ -151,9 +137,7 @@ ZakupDto zakupZaApi(Zakup zakup) => ZakupDto(
   datumDo: _upisiDatum(zakup.datumDo),
   status: statusZaApi(zakup.status),
   oznakaZakupca: zakup.oznakaZakupca,
-  istorija: [
-    for (final korak in zakup.istorija) statusZaApi(korak),
-  ],
+  istorija: [for (final korak in zakup.istorija) statusZaApi(korak)],
 );
 
 Zakup zakupIzApi(ZakupDto dto) => Zakup(
@@ -165,9 +149,7 @@ Zakup zakupIzApi(ZakupDto dto) => Zakup(
   ),
   status: statusIzApi(dto.status),
   oznakaZakupca: dto.oznakaZakupca,
-  istorija: [
-    for (final korak in dto.istorija) statusIzApi(korak),
-  ],
+  istorija: [for (final korak in dto.istorija) statusIzApi(korak)],
 );
 
 DomenskaGreska greskaIzApi(ApiGreska greska) => switch (greska.kod) {

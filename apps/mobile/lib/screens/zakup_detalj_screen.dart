@@ -28,9 +28,9 @@ class ZakupDetaljScreen extends StatelessWidget {
       listener: (context, stanje) {
         final poruka = switch (stanje.obavestenje) {
           AkcijaUspela(:final zakup)
-          when zakup.id == id &&
-              (stanje.snimak?.cekaju.contains(id) ?? false) =>
-          'Otkazivanje je sačuvano. Biće poslato kad server bude dostupan.',
+              when zakup.id == id &&
+                  (stanje.snimak?.cekaju.contains(id) ?? false) =>
+            'Otkazivanje je sačuvano. Biće poslato kad server bude dostupan.',
           AkcijaUspela(:final zakup) when zakup.id == id =>
             switch (zakup.status) {
               Placen() => 'Zakup je plaćen.',
@@ -59,12 +59,12 @@ class ZakupDetaljScreen extends StatelessWidget {
               odbijanje: odbijena == null
                   ? null
                   : KarticaOdbijanja(
-                odbijena: odbijena,
-                zakup: zakup,
-                onPotvrdi: () => context
-                    .read<LokalniZakupiBloc>()
-                    .add(OdbijanjePotvrdjeno(id)),
-              ),
+                      odbijena: odbijena,
+                      zakup: zakup,
+                      onPotvrdi: () => context.read<LokalniZakupiBloc>().add(
+                        OdbijanjePotvrdjeno(id),
+                      ),
+                    ),
               zakup: zakup,
               akcijaUToku: stanje.akcijaUToku != null,
               traka: TrakaVeze(stanje: stanje),
@@ -142,7 +142,6 @@ class _Sadrzaj extends StatelessWidget {
                 Text(predmet.brend, style: tekst.labelLarge),
                 Text(predmet.naziv, style: tekst.headlineSmall),
                 const SizedBox(height: 12),
-                const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Wrap(
@@ -158,11 +157,10 @@ class _Sadrzaj extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     'Otkazivanje je sačuvano na telefonu i biće poslato '
-                        'serveru čim bude dostupan.',
+                    'serveru čim bude dostupan.',
                     style: tekst.bodySmall,
                   ),
                 ],
-                const SizedBox(height: 16),
                 const SizedBox(height: 16),
                 _Red('Preuzimanje', _datum.format(zakup.datumOd)),
                 _Red('Vraćanje', _datum.format(zakup.datumDo)),

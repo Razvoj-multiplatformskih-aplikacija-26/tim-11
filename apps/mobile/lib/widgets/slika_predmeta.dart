@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:domain/domain.dart';
+
 import 'ikonica_kategorije.dart';
 
 /// Fotografija predmeta iz assets, ako slika ne postoji, prikazuje ikonicu kategorije umesto nje
@@ -17,9 +18,9 @@ class SlikaPredmeta extends StatelessWidget {
   final double? visina;
   final double zaobljenje;
 
-    @override
+  @override
   Widget build(BuildContext context) {
-    // Gustina piksela ekrana 
+    // Gustina piksela ekrana
     final dpr = MediaQuery.devicePixelRatioOf(context);
     // Ako je širina "beskonačna" (detalj), uzmi širinu ekrana.
     final prikaznaSirina = (sirina != null && sirina!.isFinite)

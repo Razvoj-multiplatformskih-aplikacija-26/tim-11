@@ -5,35 +5,21 @@ import 'package:api_contract/api_contract.dart';
 import 'package:dart_jsonwebtoken/dart_jsonwebtoken.dart';
 
 final class JwtSesije {
-  JwtSesije({
-    required String tajna,
-    required this.ttl,
-  }) : _kljuc = SecretKey(tajna);
+  JwtSesije({required String tajna, required this.ttl})
+    : _kljuc = SecretKey(tajna);
 
   final Duration ttl;
   final SecretKey _kljuc;
 
-  PrijavaOdgovor napravi({
-    required String id,
-    required String uloga,
-  }) {
+  PrijavaOdgovor napravi({required String id, required String uloga}) {
     final random = Random.secure();
-    final jti = base64UrlEncode(
-      List.generate(32, (_) => random.nextInt(256)),
-    );
+    final jti = base64UrlEncode(List.generate(32, (_) => random.nextInt(256)));
 
     final token = JWT(
-      {
-        'role': uloga,
-        'jti': jti,
-      },
+      {'role': uloga, 'jti': jti},
       subject: id,
       issuer: 'rent-a-luxury',
-    ).sign(
-      _kljuc,
-      algorithm: JWTAlgorithm.HS256,
-      expiresIn: ttl,
-    );
+    ).sign(_kljuc, algorithm: JWTAlgorithm.HS256, expiresIn: ttl);
 
     final sesija = proveri(token)!;
 
@@ -68,11 +54,7 @@ final class JwtSesije {
             jti.isNotEmpty &&
             (uloga == 'zakupac' || uloga == 'osoblje') &&
             isticeU.isAfter(DateTime.now())) {
-          return (
-            id: id,
-            uloga: uloga,
-            isticeU: isticeU,
-          );
+          return (id: id, uloga: uloga, isticeU: isticeU);
         }
       }
     } on JWTException {

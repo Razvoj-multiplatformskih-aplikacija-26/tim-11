@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:domain/domain.dart';
+
 import '../text/nazivi.dart';
 
 enum _Vrsta { prosao, trenutni, sledi }
@@ -18,7 +19,8 @@ class TimelineZakupa extends StatelessWidget {
           istorija[i],
           i == istorija.length - 1 ? _Vrsta.trenutni : _Vrsta.prosao,
         ),
-      for (final s in zakup.status.sledeciKoraci) (s, _Vrsta.sledi),    ];
+      for (final s in zakup.status.sledeciKoraci) (s, _Vrsta.sledi),
+    ];
 
     return Column(
       children: [
@@ -44,7 +46,8 @@ class _Korak extends StatelessWidget {
   final _Vrsta vrsta;
   final bool poslednji;
 
-  bool get _negativan => status is Odbijen || status is Otkazan || status is Sporan;
+  bool get _negativan =>
+      status is Odbijen || status is Otkazan || status is Sporan;
 
   @override
   Widget build(BuildContext context) {
@@ -57,8 +60,9 @@ class _Korak extends StatelessWidget {
       _ => boje.primary,
     };
     // Linija ispod kruga je obojena samo ako je i sledeći korak već prošao
-    final bojaLinije =
-        vrsta == _Vrsta.prosao ? boje.primary : boje.outlineVariant;
+    final bojaLinije = vrsta == _Vrsta.prosao
+        ? boje.primary
+        : boje.outlineVariant;
 
     return IntrinsicHeight(
       child: Row(
@@ -97,13 +101,13 @@ class _Korak extends StatelessWidget {
                     : status.naziv,
                 style: switch (vrsta) {
                   _Vrsta.trenutni => tekst.titleSmall?.copyWith(
-                      color: bojaKruga,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    color: bojaKruga,
+                    fontWeight: FontWeight.bold,
+                  ),
                   _Vrsta.prosao => tekst.bodyMedium,
                   _Vrsta.sledi => tekst.bodyMedium?.copyWith(
-                      color: boje.onSurfaceVariant,
-                    ),
+                    color: boje.onSurfaceVariant,
+                  ),
                 },
               ),
             ),

@@ -14,3 +14,7 @@ dependencies:
     path: ../api_mapping
   domain:
     path: ../domain
+
+
+dev_dependencies:
+  test: ^1.30.0

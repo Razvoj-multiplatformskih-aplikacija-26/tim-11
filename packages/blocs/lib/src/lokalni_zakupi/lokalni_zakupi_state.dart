@@ -1,6 +1,6 @@
 part of 'lokalni_zakupi_bloc.dart';
 
-enum StanjeVeze {nepoznato, povezan, bezVeze}
+enum StanjeVeze { nepoznato, povezan, bezVeze }
 
 sealed class LokalniZakupiObavestenje extends Equatable {
   const LokalniZakupiObavestenje();
@@ -27,16 +27,12 @@ final class AkcijaOdbijena extends LokalniZakupiObavestenje {
   List<Object?> get props => [greska];
 }
 
-
-
-
-final class LokalniZakupiState extends Equatable{
-
+final class LokalniZakupiState extends Equatable {
   const LokalniZakupiState({
-    this.procitano=false,
+    this.procitano = false,
     this.snimak,
-    this.veza =StanjeVeze.nepoznato,
-    this.osvezavanjeUToku=false,
+    this.veza = StanjeVeze.nepoznato,
+    this.osvezavanjeUToku = false,
     this.greska,
     this.akcijaUToku,
     this.obavestenje,
@@ -49,7 +45,6 @@ final class LokalniZakupiState extends Equatable{
   final DomenskaGreska? greska;
   final ZakupId? akcijaUToku;
   final LokalniZakupiObavestenje? obavestenje;
-
 
   LokalniZakupiState copyWith({
     StanjeVeze? veza,
@@ -80,7 +75,6 @@ final class LokalniZakupiState extends Equatable{
     obavestenje: obavestenje,
   );
 
-
   @override
   List<Object?> get props => [
     procitano,
@@ -89,8 +83,6 @@ final class LokalniZakupiState extends Equatable{
     osvezavanjeUToku,
     greska,
     akcijaUToku,
-    obavestenje
+    obavestenje,
   ];
 }
-
-

@@ -1,6 +1,7 @@
 import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import 'screens/katalog_screen.dart';
 import 'screens/moji_zakupi_screen.dart';
 import 'screens/zakup_detalj_screen.dart';
@@ -17,43 +18,52 @@ final router = GoRouter(
     StatefulShellRoute.indexedStack(
       builder: (context, state, shell) => _GlavniOkvir(shell: shell),
       branches: [
-        StatefulShellBranch(routes: [
-                    GoRoute(
-            path: '/',
-            builder: (context, state) => const KatalogScreen(),
-            routes: [
-              // /predmet/p-1, /predmet/p-2 ...
-                            GoRoute(
-                path: 'predmet/:id',
-                parentNavigatorKey: rootNavigatorKey,
-                builder: (context, state) =>
-                  PredmetDetaljScreen(id: PredmetId(state.pathParameters['id']!)),                routes: [
-                  // /predmet/p-1/zahtev
-                  GoRoute(
-                    path: 'zahtev',
-                    parentNavigatorKey: rootNavigatorKey,
-                    builder: (context, state) => ZahtevFormaScreen(
-                      predmetId: PredmetId(state.pathParameters['id']!),                    ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => const KatalogScreen(),
+              routes: [
+                // /predmet/p-1, /predmet/p-2 ...
+                GoRoute(
+                  path: 'predmet/:id',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (context, state) => PredmetDetaljScreen(
+                    id: PredmetId(state.pathParameters['id']!),
                   ),
-                ],
-              ),
-            ],
-          ),
-        ]),
-        StatefulShellBranch(routes: [
-          GoRoute(
-            path: '/zakupi',
-            builder: (context, state) => const MojiZakupiScreen(),
-            routes: [
-              // /zakupi/z-1, /zakupi/z-2 ...
-              GoRoute(
-                path: ':id',
-                parentNavigatorKey: rootNavigatorKey,
-                builder: (context, state) =>
-                    ZakupDetaljScreen(id: ZakupId(state.pathParameters['id']!))              ),
-            ],
-          ),
-        ]),
+                  routes: [
+                    // /predmet/p-1/zahtev
+                    GoRoute(
+                      path: 'zahtev',
+                      parentNavigatorKey: rootNavigatorKey,
+                      builder: (context, state) => ZahtevFormaScreen(
+                        predmetId: PredmetId(state.pathParameters['id']!),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/zakupi',
+              builder: (context, state) => const MojiZakupiScreen(),
+              routes: [
+                // /zakupi/z-1, /zakupi/z-2 ...
+                GoRoute(
+                  path: ':id',
+                  parentNavigatorKey: rootNavigatorKey,
+                  builder: (context, state) => ZakupDetaljScreen(
+                    id: ZakupId(state.pathParameters['id']!),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ],
     ),
   ],

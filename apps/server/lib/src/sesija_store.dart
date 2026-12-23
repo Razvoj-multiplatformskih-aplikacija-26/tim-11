@@ -20,29 +20,20 @@ final class SesijaStore {
         WHERE email = @email
           AND lozinka_hes = crypt(@lozinka, lozinka_hes)
       '''),
-      parameters: {
-        'email': email,
-        'lozinka': lozinka,
-      },
+      parameters: {'email': email, 'lozinka': lozinka},
     );
 
     if (redovi.isEmpty) return null;
 
     final red = redovi.single;
-    return (
-      id: red[0] as String,
-      uloga: red[1] as String,
-    );
+    return (id: red[0] as String, uloga: red[1] as String);
   }
 
   Future<PrijavaOdgovor> napraviSesiju({
     required String korisnikId,
     required String uloga,
   }) async {
-    final sesija = jwt.napravi(
-      id: korisnikId,
-      uloga: uloga,
-    );
+    final sesija = jwt.napravi(id: korisnikId, uloga: uloga);
 
     await _baza.execute(
       Sql.named('''
@@ -77,20 +68,14 @@ final class SesijaStore {
           AND s.korisnik_id = @id
           AND s.istice_u > now()
       '''),
-      parameters: {
-        'token': token,
-        'id': potpisana.id,
-      },
+      parameters: {'token': token, 'id': potpisana.id},
     );
 
     if (redovi.isEmpty || redovi.single[1] != potpisana.uloga) {
       return null;
     }
 
-    return (
-      id: potpisana.id,
-      uloga: potpisana.uloga,
-    );
+    return (id: potpisana.id, uloga: potpisana.uloga);
   }
 
   Future<PrijavaOdgovor?> trenutna(String token) async {

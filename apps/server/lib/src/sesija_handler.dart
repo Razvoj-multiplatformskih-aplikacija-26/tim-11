@@ -7,11 +7,10 @@ import 'sesija_store.dart';
 
 const nazivKolacica = 'rent_a_luxury_session';
 
-String? bearerToken(Request request) =>
-    switch (request.headers.authorization) {
-      BearerAuthorizationHeader(:final token) => token,
-      _ => request.headers.cookie?.getCookie(nazivKolacica)?.value,
-    };
+String? bearerToken(Request request) => switch (request.headers.authorization) {
+  BearerAuthorizationHeader(:final token) => token,
+  _ => request.headers.cookie?.getCookie(nazivKolacica)?.value,
+};
 
 SetCookieHeader _kolacic(
   String token, {
@@ -27,10 +26,7 @@ SetCookieHeader _kolacic(
   sameSite: SameSite.lax,
 );
 
-Handler prijavaHandler(
-  SesijaStore store, {
-  required bool secureCookie,
-}) {
+Handler prijavaHandler(SesijaStore store, {required bool secureCookie}) {
   return (request) async {
     final PrijavaZahtev zahtev;
 
@@ -67,10 +63,7 @@ Handler prijavaHandler(
       return _greska(400, 'neispravan_zahtev');
     }
 
-    final korisnik = await store.proveriLozinku(
-      email,
-      zahtev.lozinka,
-    );
+    final korisnik = await store.proveriLozinku(email, zahtev.lozinka);
 
     if (korisnik == null) {
       return _greska(401, 'neispravni_podaci_za_prijavu');
@@ -128,10 +121,7 @@ Handler trenutnaSesijaHandler(SesijaStore store) {
   };
 }
 
-Handler odjavaHandler(
-  SesijaStore store, {
-  required bool secureCookie,
-}) {
+Handler odjavaHandler(SesijaStore store, {required bool secureCookie}) {
   return (request) async {
     final token = bearerToken(request);
 
@@ -141,11 +131,7 @@ Handler odjavaHandler(
 
     return Response.noContent(
       headers: Headers.build((headers) {
-        headers.setCookie = _kolacic(
-          '',
-          sekunde: 0,
-          secure: secureCookie,
-        );
+        headers.setCookie = _kolacic('', sekunde: 0, secure: secureCookie);
       }),
     );
   };
@@ -156,11 +142,6 @@ Response _greska(int status, String kod) =>
 
 Response _json(int status, Map<String, Object?> podaci) => Response(
   status,
-  headers: Headers.build(
-    (headers) => headers['Cache-Control'] = ['no-store'],
-  ),
-  body: Body.fromString(
-    jsonEncode(podaci),
-    mimeType: MimeType.json,
-  ),
+  headers: Headers.build((headers) => headers['Cache-Control'] = ['no-store']),
+  body: Body.fromString(jsonEncode(podaci), mimeType: MimeType.json),
 );

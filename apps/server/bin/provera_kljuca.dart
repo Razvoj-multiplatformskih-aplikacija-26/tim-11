@@ -50,10 +50,7 @@ Future<void> main() async {
       Sql.named('SELECT count(*) FROM kljucevi_operacija WHERE kljuc = @k'),
       parameters: {'k': kljuc},
     );
-    _ocekuj(
-      kljucevi.single[0] == 1,
-      'ključ je zapamćen tačno jednom',
-    );
+    _ocekuj(kljucevi.single[0] == 1, 'ključ je zapamćen tačno jednom');
 
     final treci = await _otkazi(a, zakupac);
     final istorija = treci.telo['istorija'] as List<Object?>?;
@@ -74,11 +71,10 @@ Future<void> main() async {
     );
 
     final b = await _noviZakup(baza, predmetId, pomak: 1);
-    final odbij = await _posalji(
-      akcijaZakupaPutanja(b),
-      {'akcija': 'odbij', 'razlog': 'Provera sukoba'},
-      token: osoblje,
-    );
+    final odbij = await _posalji(akcijaZakupaPutanja(b), {
+      'akcija': 'odbij',
+      'razlog': 'Provera sukoba',
+    }, token: osoblje);
     final kasno = await _otkazi(b, zakupac, kljuc: '$kljuc-b');
 
     _ocekuj(odbij.status == 200, 'osoblje je prvo odbilo zahtev');
@@ -120,10 +116,10 @@ void _ocekuj(bool uslov, String opis) {
 }
 
 Future<String> _noviZakup(
-    Connection baza,
-    String predmetId, {
-      required int pomak,
-    }) async {
+  Connection baza,
+  String predmetId, {
+  required int pomak,
+}) async {
   final danas = samoDatum(DateTime.now());
   final datum = danas.add(Duration(days: 10 + pomak * 2));
 
@@ -148,22 +144,21 @@ Future<String> _prijava(String email) async {
   throw StateError('Prijava nije uspela za $email: ${odgovor.status}');
 }
 
-Future<_Odgovor> _otkazi(String id, String token, {String? kljuc}) =>
-    _posalji(
-      akcijaZakupaPutanja(id),
-      {'akcija': 'otkazi'},
-      token: token,
-      kljuc: kljuc,
-    );
+Future<_Odgovor> _otkazi(String id, String token, {String? kljuc}) => _posalji(
+  akcijaZakupaPutanja(id),
+  {'akcija': 'otkazi'},
+  token: token,
+  kljuc: kljuc,
+);
 
 typedef _Odgovor = ({int status, Map<String, Object?> telo, String? ponovljen});
 
 Future<_Odgovor> _posalji(
-    String putanja,
-    Map<String, Object?> telo, {
-      String? token,
-      String? kljuc,
-    }) async {
+  String putanja,
+  Map<String, Object?> telo, {
+  String? token,
+  String? kljuc,
+}) async {
   final klijent = HttpClient();
 
   try {
@@ -177,9 +172,9 @@ Future<_Odgovor> _posalji(
     final tekst = await utf8.decodeStream(odgovor);
 
     return (
-    status: odgovor.statusCode,
-    telo: jsonDecode(tekst) as Map<String, Object?>,
-    ponovljen: odgovor.headers.value(zaglavljePonovljenogOdgovora),
+      status: odgovor.statusCode,
+      telo: jsonDecode(tekst) as Map<String, Object?>,
+      ponovljen: odgovor.headers.value(zaglavljePonovljenogOdgovora),
     );
   } finally {
     klijent.close();

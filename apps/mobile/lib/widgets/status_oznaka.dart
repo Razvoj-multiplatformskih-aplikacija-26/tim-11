@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:domain/domain.dart';
+
 import '../text/nazivi.dart';
 
 /// Mala obojena oznaka sa nazivom statusa
@@ -9,16 +10,16 @@ class StatusOznaka extends StatelessWidget {
   final StatusZakupa status;
 
   Color get _boja => switch (status) {
-        Zahtev() => Colors.blueGrey,
-        Odobren() => Colors.blue,
-        Placen() => Colors.indigo,
-        Preuzet() => Colors.teal,
-        Vracen() => Colors.lightGreen,
-        Zavrsen() => Colors.green,
-        Odbijen() => Colors.red,
-        Otkazan() => Colors.grey,
-        Sporan() => Colors.orange,
-      };
+    Zahtev() => Colors.blueGrey,
+    Odobren() => Colors.blue,
+    Placen() => Colors.indigo,
+    Preuzet() => Colors.teal,
+    Vracen() => Colors.lightGreen,
+    Zavrsen() => Colors.green,
+    Odbijen() => Colors.red,
+    Otkazan() => Colors.grey,
+    Sporan() => Colors.orange,
+  };
 
   @override
   Widget build(BuildContext context) {

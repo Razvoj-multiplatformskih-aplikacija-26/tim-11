@@ -29,7 +29,10 @@ void main() {
 
     test('broji dane tacno i kad se sat pomera na zimsko vreme', () {
       // 25. 10. 2026. sat se vraca sa 3 na 2.
-      final rezultat = PeriodZakupa.parse(od: DateTime(2026, 10, 24), doDatuma: DateTime(2026, 10, 27));
+      final rezultat = PeriodZakupa.parse(
+        od: DateTime(2026, 10, 24),
+        doDatuma: DateTime(2026, 10, 27),
+      );
       expect(rezultat.vrednostIliNull?.brojDana, 4);
     });
 

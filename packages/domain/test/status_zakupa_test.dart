@@ -39,13 +39,23 @@ void main() {
     });
 
     test('termin drze samo zahtev, odobren, placen i preuzet zakup', () {
-      final drze = [for (final s in sviStatusi) if (s.zauzimaTermin) s.runtimeType];
+      final drze = [
+        for (final s in sviStatusi)
+          if (s.zauzimaTermin) s.runtimeType,
+      ];
       expect(drze, [Zahtev, Odobren, Placen, Preuzet]);
     });
 
-    test('sledeci koraci placenog zakupa su preuzimanje, vracanje i zavrsetak', () {
-      expect(const Placen().sledeciKoraci, const [Preuzet(), Vracen(), Zavrsen()]);
-    });
+    test(
+      'sledeci koraci placenog zakupa su preuzimanje, vracanje i zavrsetak',
+      () {
+        expect(const Placen().sledeciKoraci, const [
+          Preuzet(),
+          Vracen(),
+          Zavrsen(),
+        ]);
+      },
+    );
 
     test('sporan zakup jos moze samo da se zavrsi', () {
       expect(const Sporan(opis: 'ogrebotina').sledeciKoraci, const [Zavrsen()]);
@@ -54,7 +64,11 @@ void main() {
 
   group('Istorija zakupa', () {
     test('placen zakup je prosao zahtev i odobrenje', () {
-      expect(testZakup(status: const Placen()).istorija, const [Zahtev(), Odobren(), Placen()]);
+      expect(testZakup(status: const Placen()).istorija, const [
+        Zahtev(),
+        Odobren(),
+        Placen(),
+      ]);
     });
 
     test('odbijen zakup ima samo zahtev i odbijanje', () {

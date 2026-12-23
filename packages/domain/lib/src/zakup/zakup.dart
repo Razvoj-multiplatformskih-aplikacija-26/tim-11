@@ -14,9 +14,7 @@ final class Zakup {
     this.status = const Zahtev(),
     this.oznakaZakupca,
     List<StatusZakupa>? istorija,
-  }) : istorija = List.unmodifiable(
-         istorija ?? podrazumevanaIstorija(status),
-       );
+  }) : istorija = List.unmodifiable(istorija ?? podrazumevanaIstorija(status));
 
   final ZakupId id;
   final Predmet predmet;
@@ -39,26 +37,20 @@ final class Zakup {
     istorija: [...istorija, novi],
   );
 
-  static List<StatusZakupa> podrazumevanaIstorija(
-    StatusZakupa status,
-  ) => switch (status) {
-    Odbijen() || Otkazan() => <StatusZakupa>[
-      const Zahtev(),
-      status,
-    ],
-    Sporan() || Zavrsen() => <StatusZakupa>[
-      ...StatusZakupa.glavniTok.take(5),
-      status,
-    ],
-    Zahtev() ||
-    Odobren() ||
-    Placen() ||
-    Preuzet() ||
-    Vracen() => StatusZakupa.glavniTok.sublist(
-      0,
-      StatusZakupa.glavniTok.indexOf(status) + 1,
-    ),
-  };
+  static List<StatusZakupa> podrazumevanaIstorija(StatusZakupa status) =>
+      switch (status) {
+        Odbijen() || Otkazan() => <StatusZakupa>[const Zahtev(), status],
+        Sporan() ||
+        Zavrsen() => <StatusZakupa>[...StatusZakupa.glavniTok.take(5), status],
+        Zahtev() ||
+        Odobren() ||
+        Placen() ||
+        Preuzet() ||
+        Vracen() => StatusZakupa.glavniTok.sublist(
+          0,
+          StatusZakupa.glavniTok.indexOf(status) + 1,
+        ),
+      };
 
   @override
   bool operator ==(Object other) =>
@@ -84,10 +76,7 @@ final class Zakup {
   String toString() => 'Zakup($id, ${status.runtimeType})';
 }
 
-bool _isteListe(
-  List<StatusZakupa> prva,
-  List<StatusZakupa> druga,
-) {
+bool _isteListe(List<StatusZakupa> prva, List<StatusZakupa> druga) {
   if (prva.length != druga.length) return false;
 
   for (var i = 0; i < prva.length; i++) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:domain/domain.dart';
+
 import 'slika_predmeta.dart';
 
 /// Kartica predmeta u katalogu: slika, brend, naziv i cena po danu
@@ -44,8 +45,9 @@ class PredmetKartica extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     '${predmet.cenaPoDanu} € / dan',
-                    style: tekst.bodyMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                    style: tekst.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ],
               ),

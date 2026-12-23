@@ -30,11 +30,17 @@ final danas = DateTime(2026, 10, 23, 15, 30);
 /// Dan udaljen [pomeraj] dana od [danas].
 DateTime dan(int pomeraj) => DateTime(2026, 10, 23 + pomeraj);
 
-PeriodZakupa period(int od, int doDana) => PeriodZakupa.parse(od: dan(od), doDatuma: dan(doDana)).vrednostIliNull!;
+PeriodZakupa period(int od, int doDana) =>
+    PeriodZakupa.parse(od: dan(od), doDatuma: dan(doDana)).vrednostIliNull!;
 
 Zakup testZakup({
   int od = 5,
   int doDana = 7,
   StatusZakupa status = const Zahtev(),
   Predmet predmet = testPredmet,
-}) => Zakup(id: const ZakupId('z-test'), predmet: predmet, period: period(od, doDana), status: status);
+}) => Zakup(
+  id: const ZakupId('z-test'),
+  predmet: predmet,
+  period: period(od, doDana),
+  status: status,
+);

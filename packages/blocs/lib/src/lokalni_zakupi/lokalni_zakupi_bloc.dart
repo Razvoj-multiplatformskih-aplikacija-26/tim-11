@@ -7,25 +7,22 @@ import 'package:equatable/equatable.dart';
 part 'lokalni_zakupi_event.dart';
 part 'lokalni_zakupi_state.dart';
 
-
 final class LokalniZakupiBloc
     extends Bloc<LokalniZakupiEvent, LokalniZakupiState> {
   LokalniZakupiBloc({required this.izvor, this.baterija})
-      : super(const LokalniZakupiState()) {
-        on<ZapocetoSlusanje>(_slusaj);
-        on<OsvezavanjeZakupaZatrazeno> (_osvezi);
-        on<PlacanjeZakupaZatrazeno>(
-              (event, emit) => _akcija(emit, event.id, izvor.plati),
-        );
-        on<OtkazivanjeZakupaZatrazeno>(
-              (event, emit) => _akcija(emit, event.id, izvor.otkazi),
-        );
-        on<ObavestenjeProcitano>(
-              (event, emit) => emit(state.copyWith(bezObavestenja: true)),
-        );
-        on<OdbijanjePotvrdjeno>(
-              (event, emit) => izvor.potvrdiOdbijanje(event.id),
-        );
+    : super(const LokalniZakupiState()) {
+    on<ZapocetoSlusanje>(_slusaj);
+    on<OsvezavanjeZakupaZatrazeno>(_osvezi);
+    on<PlacanjeZakupaZatrazeno>(
+      (event, emit) => _akcija(emit, event.id, izvor.plati),
+    );
+    on<OtkazivanjeZakupaZatrazeno>(
+      (event, emit) => _akcija(emit, event.id, izvor.otkazi),
+    );
+    on<ObavestenjeProcitano>(
+      (event, emit) => emit(state.copyWith(bezObavestenja: true)),
+    );
+    on<OdbijanjePotvrdjeno>((event, emit) => izvor.potvrdiOdbijanje(event.id));
   }
 
   final IzvorZakupa izvor;
@@ -33,10 +30,9 @@ final class LokalniZakupiBloc
   Timer? _tajmer;
 
   Future<void> _slusaj(
-
-      ZapocetoSlusanje event,
-      Emitter<LokalniZakupiState> emit,
-  )async{
+    ZapocetoSlusanje event,
+    Emitter<LokalniZakupiState> emit,
+  ) async {
     add(const OsvezavanjeZakupaZatrazeno());
 
     _tajmer ??= Timer.periodic(const Duration(seconds: 15), (_) async {
@@ -54,35 +50,34 @@ final class LokalniZakupiBloc
   }
 
   Future<void> _osvezi(
-      OsvezavanjeZakupaZatrazeno event,
-      Emitter<LokalniZakupiState> emit,
-      )async{
+    OsvezavanjeZakupaZatrazeno event,
+    Emitter<LokalniZakupiState> emit,
+  ) async {
+    if (state.osvezavanjeUToku) return;
+    emit(state.copyWith(osvezavanjeUToku: true));
 
-      if(state.osvezavanjeUToku) return;
-      emit (state.copyWith(osvezavanjeUToku: true));
+    final rezultat = await izvor.osvezi();
 
-      final rezultat = await izvor.osvezi();
+    emit(switch (rezultat) {
+      Uspeh() => state.copyWith(
+        osvezavanjeUToku: false,
+        veza: StanjeVeze.povezan,
+        bezGreske: true,
+      ),
 
-      emit(switch (rezultat){
-        Uspeh()=>state.copyWith(
-          osvezavanjeUToku: false,
-          veza: StanjeVeze.povezan,
-          bezGreske: true,
-        ),
-
-        Neuspeh(:final greska) => state.copyWith(
-          osvezavanjeUToku: false,
-          veza: _bezVeze(greska) ? StanjeVeze.bezVeze : StanjeVeze.povezan,
-          greska: greska,
-        ),
-      });
+      Neuspeh(:final greska) => state.copyWith(
+        osvezavanjeUToku: false,
+        veza: _bezVeze(greska) ? StanjeVeze.bezVeze : StanjeVeze.povezan,
+        greska: greska,
+      ),
+    });
   }
 
   Future<void> _akcija(
-      Emitter<LokalniZakupiState> emit,
-      ZakupId id,
-      Future<Rezultat<Zakup>> Function(ZakupId) akcija,
-      ) async {
+    Emitter<LokalniZakupiState> emit,
+    ZakupId id,
+    Future<Rezultat<Zakup>> Function(ZakupId) akcija,
+  ) async {
     if (state.akcijaUToku != null) return;
 
     emit(state.copyWith(akcijaUToku: id, bezObavestenja: true));
@@ -123,5 +118,4 @@ final class LokalniZakupiBloc
 
   bool _bezVeze(DomenskaGreska greska) =>
       greska is ServerskaGreska && greska.kod == 'server_nedostupan';
-
 }

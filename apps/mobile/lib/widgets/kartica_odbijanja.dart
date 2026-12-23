@@ -2,7 +2,6 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:ui_text/ui_text.dart';
 
-
 class KarticaOdbijanja extends StatelessWidget {
   const KarticaOdbijanja({
     super.key,
@@ -24,8 +23,8 @@ class KarticaOdbijanja extends StatelessWidget {
 
   String get _zasto => switch (odbijena.razlog) {
     'nedozvoljen_prelaz' =>
-    'Zakup je u međuvremenu promenjen na serveru, pa otkazivanje '
-        'više nije moguće.',
+      'Zakup je u međuvremenu promenjen na serveru, pa otkazivanje '
+          'više nije moguće.',
     final kod => ServerskaGreska(kod).poruka,
   };
 

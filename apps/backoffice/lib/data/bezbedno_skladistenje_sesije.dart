@@ -4,7 +4,6 @@ import 'package:api_contract/api_contract.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:session_storage/session_storage.dart';
 
-
 final class BezbednoSkladisteSesije implements SkladisteSesije {
   const BezbednoSkladisteSesije({required this.kljuc});
 

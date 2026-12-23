@@ -86,18 +86,14 @@ final class Odbijen extends StatusZakupa {
   final String razlog;
 
   @override
-  bool operator ==(Object other) =>
-      other is Odbijen && other.razlog == razlog;
+  bool operator ==(Object other) => other is Odbijen && other.razlog == razlog;
 
   @override
   int get hashCode => Object.hash(Odbijen, razlog);
 }
 
 final class Otkazan extends StatusZakupa {
-  const Otkazan({
-    required this.otkazanoU,
-    required this.besplatno,
-  });
+  const Otkazan({required this.otkazanoU, required this.besplatno});
 
   final DateTime otkazanoU;
   final bool besplatno;
@@ -118,8 +114,7 @@ final class Sporan extends StatusZakupa {
   final String opis;
 
   @override
-  bool operator ==(Object other) =>
-      other is Sporan && other.opis == opis;
+  bool operator ==(Object other) => other is Sporan && other.opis == opis;
 
   @override
   int get hashCode => Object.hash(Sporan, opis);

@@ -3,8 +3,7 @@ import 'package:pigeon/pigeon.dart';
 @ConfigurePigeon(
   PigeonOptions(
     dartOut: 'lib/src/baterija_api.g.dart',
-    kotlinOut:
-    'android/src/main/kotlin/rs/raf/rentaluxury/nivo_baterije/BaterijaApi.g.kt',
+    kotlinOut: 'android/src/main/kotlin/rs/raf/rentaluxury/nivo_baterije/BaterijaApi.g.kt',
     kotlinOptions: KotlinOptions(package: 'rs.raf.rentaluxury.nivo_baterije'),
   ),
 )

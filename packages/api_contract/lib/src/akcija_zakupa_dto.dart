@@ -14,13 +14,12 @@ final class AkcijaZakupaZahtev {
   final String? razlog;
   final bool? depozitVracen;
 
-  factory AkcijaZakupaZahtev.fromJson(
-    Map<String, Object?> json,
-  ) => AkcijaZakupaZahtev(
-    akcija: json['akcija'] as String,
-    razlog: json['razlog'] as String?,
-    depozitVracen: json['depozitVracen'] as bool?,
-  );
+  factory AkcijaZakupaZahtev.fromJson(Map<String, Object?> json) =>
+      AkcijaZakupaZahtev(
+        akcija: json['akcija'] as String,
+        razlog: json['razlog'] as String?,
+        depozitVracen: json['depozitVracen'] as bool?,
+      );
 
   Map<String, Object?> toJson() => {
     'akcija': akcija,

@@ -39,8 +39,8 @@ Kataloške fotografije su lokalni resursi aplikacije. Fotografije preuzimanja i 
 | `packages/api_client` | Zajednički HTTP klijent i HTTP implementacije repozitorijuma |
 | `packages/session_storage` | Port i platformsko skladište sesije |
 | `packages/ui_text` | Zajedničke poruke o greškama |
-| `db` | PostgreSQL šema, demo podaci, zaštita termina i sesije |
-
+| `db` | PostgreSQL šema, demo podaci, zaštita termina, sesije i ključevi operacija |
+| `plugins/nivo_baterije` | Flutter plugin za nivo baterije (Kotlin, Pigeon) |
 ### Arhitektura
 
 Klijenti prikazuju podatke i šalju korisničke događaje BLoC-u. BLoC koristi portove repozitorijuma, a HTTP implementacije pozivaju server preko zajedničkog API klijenta.
@@ -365,3 +365,183 @@ Ponovno pokretanje:
 ```powershell
 docker compose up -d
 ```
+
+
+## KT3 — Rad bez mreže
+
+KT3 dodaje rad bez mreže u mobilnu aplikaciju: zakupac vidi svoje zakupe i bez veze sa serverom, a otkazivanje zakupa može da zada i bez mreže. Server pamti ključeve operacija, pa ponovljeno slanje iste operacije nema dupli efekat. Sukob između telefona i backoffice-a rešava server, a korisnik vidi koja operacija nije prošla i zašto.
+
+### Izabrani klijent i obrazloženje
+
+Rad bez mreže ima **mobilna aplikacija za zakupce**.
+
+- **Čiji posao staje bez mreže.** Zakupac koristi aplikaciju u pokretu: na putu do preuzimanja predmeta, na samom događaju za koji je iznajmio torbu, sat ili haljinu, na aerodromu, u garaži ili liftu. Baš tada mu trebaju datumi preuzimanja i vraćanja, cena, depozit i status zakupa. Bez lokalnih podataka ekran „Moji zakupi“ bi bio prazan upravo kada je potreban.
+- **Koliko dugo.** Prekidi su od nekoliko minuta (lift, garaža) do nekoliko sati (let, putovanje). Podaci zato ostaju sačuvani na telefonu i posle gašenja aplikacije i telefona, a uz njih i vreme poslednjeg uspešnog osvežavanja.
+- **Šta korisnik tada vidi i radi.** Vidi poslednje poznato stanje svojih zakupa, traku „Nema veze sa serverom“ i vreme osvežavanja, pa zna koliko su podaci stari. Može da otkaže zakup: otkazivanje se čuva na telefonu sa oznakom „Čeka slanje“ i šalje se samo kad se veza vrati. Otkazivanje je izabrano zato što je vremenski osetljivo (od trenutka otkazivanja zavisi da li je besplatno) i zato što zakupac obično tada nije za računarom.
+- **Koliko uređaja menja iste podatke.** Isti zakup menjaju zakupac (sa telefona, eventualno sa više uređaja) i osoblje u backoffice-u (odobrava, odbija, rešava spor). Zato je moguć sukob: zakupac bez mreže otkaže zahtev koji je osoblje u međuvremenu odbilo. Konačnu odluku uvek donosi server.
+- **Zašto nije izabran backoffice.** Osoblje radi u poslovnom prostoru sa stabilnom mrežom, a njegove odluke (odobravanje, odbijanje, depozit) moraju da se zasnivaju na trenutnom stanju na serveru: odobravanje zahteva bez mreže moglo bi da odobri termin koji je u međuvremenu zauzet. Backoffice zato radi samo uz server i jasno javlja kada server nije dostupan, i na Windowsu i u pregledaču.
+
+Bez mreže namerno **ne rade**: katalog i nov zahtev (dostupnost termina odlučuje server u trenutku slanja), plaćanje (mora odmah da potvrdi platni sistem) i prijava.
+
+### Lokalna baza
+
+Mobilna aplikacija koristi SQLite preko paketa `drift` (`apps/mobile/lib/data/lokalna_baza/`). Generisani kod (`lokalna_baza.g.dart`) je u repozitorijumu; posle izmene tabela pokreće se `dart run build_runner build` u `apps/mobile`.
+
+| Tabela | Sadržaj |
+| --- | --- |
+| `sacuvani_zakupi` | zakupi prijavljenog korisnika, svaki kao JSON ugovora (`ZakupDto`) |
+| `osvezavanja` | vreme poslednjeg uspešnog osvežavanja |
+| `red_operacija` | operacije koje čekaju slanje ili ih je server odbio (od verzije šeme 2) |
+
+Ekrani „Moji zakupi“ i detalj zakupa crtaju se samo iz lokalne baze, preko porta `IzvorZakupa` (paket `domain`) i BLoC-a `LokalniZakupiBloc` (paket `blocs`). Server samo puni bazu: osvežavanje u jednoj transakciji zameni sačuvane zakupe odgovorom servera. Pri odjavi, isteku prijave i novoj prijavi brišu se sačuvani zakupi i vreme osvežavanja; red operacija ostaje, vezan za korisnika koji ga je napravio.
+
+### Red operacija i pravilo ponavljanja
+
+Otkazivanje se uvek prvo upisuje u `red_operacija`, sa nasumičnim ključem operacije (32 heksadecimalna znaka, `Random.secure`) i ID-jem prijavljenog korisnika. Isto otkazivanje se ne upisuje dvaput. Odmah posle upisa aplikacija pokušava slanje.
+
+Red se šalje:
+
+- odmah posle otkazivanja,
+- pri svakom osvežavanju (pokretanje aplikacije, dugme, povlačenje liste), pre preuzimanja zakupa,
+- na svakih 15 sekundi dok postoji operacija koja čeka, osim kada je baterija ispod 15 % i telefon nije na punjaču.
+
+Operacije se šalju jedna po jedna, od najstarije, uvek **sa istim ključem**. Ishod:
+
+| Odgovor | Šta aplikacija radi |
+| --- | --- |
+| uspeh | upisuje zakup sa servera i briše operaciju iz reda, u jednoj transakciji |
+| `server_nedostupan` (nema veze, istek roka) | staje i pokušava kasnije sa istim ključem |
+| `kljuc_u_upotrebi` (409) | staje; prethodni pokušaj se još izvršava na serveru |
+| `neispravan_odgovor_servera` (npr. pad servera, 5xx) | staje i pokušava kasnije; server odgovore 5xx ne pamti |
+| `potrebna_prijava` | staje; operacija čeka novu prijavu istog korisnika |
+| bilo koja druga greška (`nedozvoljen_prelaz`, `zakup_nije_pronadjen`, `kljuc_iskoriscen`…) | operacija se označava kao odbijena, uz kod greške, i više se ne šalje |
+
+Operacije se ne brišu tiho i ne šalju se u ime drugog korisnika: aplikacija šalje i prikazuje samo operacije prijavljenog korisnika.
+
+### Ključ operacije na serveru
+
+Klijent šalje ključ u zaglavlju `Idempotency-Key` na rutama za akcije nad zakupom. Server (`apps/server/lib/src/kljucevi_operacija.dart`, tabela `kljucevi_operacija` iz `db/005_kljucevi_operacija.sql`) pamti ključ po korisniku 24 sata, zajedno sa SHA-256 otiskom zahteva (metod, putanja, telo) i odgovorom.
+
+| Slučaj | Odgovor |
+| --- | --- |
+| prvi zahtev sa ključem | izvršava se normalno; odgovor ispod 500 se pamti |
+| isti ključ, isto telo | sačuvan odgovor i zaglavlje `Idempotent-Replayed: true`, bez novog efekta |
+| isti ključ, drugo telo | `422 kljuc_iskoriscen` |
+| isti ključ dok prvi zahtev još traje | `409 kljuc_u_upotrebi` |
+| prazan ili predugačak ključ | `400 neispravan_kljuc` |
+
+Ključ se zauzima naredbom `INSERT … ON CONFLICT DO NOTHING`, pa ni dva istovremena zahteva ne mogu oba da prođu.
+
+### Pravilo sukoba i odbijene operacije
+
+**Važi prva izmena koja stigne na server.** Server proverava dozvoljen prelaz statusa nad trenutnim stanjem zakupa, u transakciji sa zaključanim redom (`SELECT … FOR UPDATE`). Ako je zakup u međuvremenu promenjen tako da otkazivanje više nije dozvoljeno (npr. osoblje je odbilo zahtev), server vraća `409 nedozvoljen_prelaz`, a stanje ostaje kakvo je postavila prva izmena.
+
+**Ista namera nije sukob.** Otkazivanje već otkazanog zakupa (npr. sa drugog uređaja) vraća trenutni zakup kao uspeh, bez nove izmene i bez novog zapisa u istoriji.
+
+**Vreme servera važi.** Da li je otkazivanje besplatno odlučuje se po vremenu kada otkazivanje stigne na server, a ne po vremenu klika na telefonu, jer se sat telefona može pomeriti.
+
+Kada server odbije operaciju iz reda, iznad liste zakupa i na detalju zakupa pojavljuje se kartica „Otkazivanje nije prošlo“ sa razlogom. Status zakupa na ekranu dolazi sa servera, pa korisnik vidi i stanje koje je pobedilo (npr. „odbijen“ uz razlog osoblja). Dugme „U redu“ uklanja odbijenu operaciju iz reda. Posle sledećeg uspešnog osvežavanja svi uređaji imaju isto stanje kao server.
+
+### Stanje veze i odjava bez mreže
+
+Traka na vrhu ekrana „Moji zakupi“ i detalja prikazuje ishod poslednjeg razgovora sa serverom i vreme poslednjeg uspešnog osvežavanja:
+
+- „Povezano“: poslednji zahtev je uspeo,
+- „Nema veze sa serverom“: zahtev nije stigao do servera (`server_nedostupan`),
+- poruka greške: server je odgovorio i odbio zahtev.
+
+„Nema veze“ i „server je odbio“ se razlikuju jer je samo prvo razlog za ponovni pokušaj. Stanje veze se ne čita iz mrežnih podešavanja telefona: telefon može imati mrežu, a server biti nedostupan.
+
+Odjava bez mreže odmah važi na telefonu: briše se token i lokalni podaci, a korisnik dobija poruku da će prijava na serveru sama isteći.
+
+### Plugin `nivo_baterije`
+
+`plugins/nivo_baterije` je Flutter plugin, član workspace-a, sa Android implementacijom u Kotlinu i vezom preko Pigeon-a.
+
+| Deo | Putanja |
+| --- | --- |
+| port `Baterija` i `StanjeBaterije` | `packages/domain/lib/src/uredjaj/baterija.dart` |
+| opis API-ja za Pigeon | `plugins/nivo_baterije/pigeons/baterija_api.dart` |
+| Kotlin implementacija | `plugins/nivo_baterije/android/src/main/kotlin/rs/raf/rentaluxury/nivo_baterije/NivoBaterijePlugin.kt` |
+| Dart adapter `KanalBaterija` i `NepoznataBaterija` | `plugins/nivo_baterije/lib/src/nivo_baterije.dart` |
+
+Android čita procenat (`BatteryManager`) i da li je telefon priključen na punjač (`ACTION_BATTERY_CHANGED`). Na Windowsu, macOS-u, Linuxu, iOS-u i webu plugin registruje `NepoznataBaterija`, koja vraća „stanje nepoznato“, pa aplikacija radi kao bez plugina.
+
+Upotreba: `LokalniZakupiBloc` zavisi samo od porta. Dok red čeka, tajmer na 15 sekundi ne budi mrežu kada je baterija ispod 15 % bez punjača. Slanje pri pokretanju i na ručno osvežavanje radi i tada.
+
+Generisani Pigeon kod je u repozitorijumu. Posle izmene opisa API-ja:
+
+```powershell
+Push-Location plugins/nivo_baterije
+dart run pigeon --input pigeons/baterija_api.dart
+Pop-Location
+```
+
+### Automatske provere za KT3
+
+Testovi zajedničkih paketa izvršavaju se na VM-u i u Chrome-u (`dart_test.yaml`):
+
+```powershell
+foreach ($p in 'domain', 'blocs', 'api_mapping', 'api_client', 'ui_text') { Push-Location "packages/$p"; dart test; Pop-Location }
+```
+
+| Paket | Šta se proverava |
+| --- | --- |
+| `domain` | poslovna pravila, statusi, granice štednje baterije |
+| `blocs` | podaci ostaju bez veze, razlikovanje „nema veze“ i „odbijeno“, odbijene operacije, potvrda odbijanja |
+| `api_mapping` | zakup preživi put do JSON-a u lokalnoj bazi i nazad; akcije; sukob postaje `409 nedozvoljen_prelaz` |
+| `api_client` | ključ u zaglavlju `Idempotency-Key`; 409 postaje odbijanje; prekid veze i istek roka postaju `server_nedostupan` |
+| `ui_text` | različite poruke za „nema veze“ i „odbijeno“; nepoznat kod daje opštu poruku |
+
+Test plugina (Pigeon kanal, platforma bez implementacije, kanal bez primaoca):
+
+```powershell
+Push-Location plugins/nivo_baterije
+flutter test
+Pop-Location
+```
+
+Serverska provera ključa i sukoba, uz pokrenut Compose:
+
+```powershell
+docker compose exec -T server dart run apps/server/bin/provera_kljuca.dart
+```
+
+Skripta šalje prave HTTP zahteve serveru i proverava: isti ključ dvaput daje jedan efekat i sačuvan odgovor; ponovljeno otkazivanje bez ključa je uspeh bez nove izmene; isti ključ sa drugim telom daje `422`; otkazivanje koje stigne posle odbijanja daje `409 nedozvoljen_prelaz`, a zakup ostaje odbijen. Probne podatke pravi i briše sama.
+
+### Ručna provera rada bez mreže
+
+Pre provere: `docker compose down -v`, zatim `docker compose up -d`, pa pokrenuti mobilnu aplikaciju i backoffice i prijaviti zakupca 1 i osoblje.
+
+**Podaci bez mreže i red operacija**
+
+1. Na telefonu otvoriti „Moji zakupi“; traka prikazuje „Povezano“ i vreme osvežavanja.
+2. Zaustaviti server (`docker compose stop server`) ili uključiti režim rada u avionu na emulatoru, pa osvežiti listu: traka prikazuje „Nema veze sa serverom“, a lista i vreme poslednjeg osvežavanja ostaju.
+3. Otvoriti zakup u statusu zahtev i otkazati ga: pojavljuje se poruka da je otkazivanje sačuvano i oznaka „Čeka slanje“, a dugme za otkazivanje nestaje.
+4. Potpuno zatvoriti aplikaciju i ponovo je otvoriti: prijava, lista i oznaka „Čeka slanje“ su i dalje tu.
+5. Vratiti server (`docker compose start server`) ili isključiti režim rada u avionu: u roku od 15 sekundi oznaka nestaje, a zakup je otkazan.
+6. U bazi postoji tačno jedan ključ za tu operaciju:
+
+```powershell
+docker compose exec db psql -U rent_app -d rent_a_luxury -c "SELECT kljuc, status FROM kljucevi_operacija;"
+```
+
+**Sukob**
+
+1. Na telefonu uključiti režim rada u avionu (server ostaje pokrenut) i otkazati zakup u statusu zahtev.
+2. U backoffice-u odbiti isti zahtev uz razlog.
+3. Na telefonu isključiti režim rada u avionu: iznad liste i na detalju pojavljuje se kartica „Otkazivanje nije prošlo“, zakup je odbijen, a na detalju se vidi razlog osoblja.
+4. Dugme „U redu“ uklanja karticu.
+
+**Plugin i baterija**
+
+1. U Extended controls emulatora (Battery) postaviti 10 %, bez punjača.
+2. Uz režim rada u avionu otkazati zakup, pa isključiti režim rada u avionu i ne dirati ekran: oznaka „Čeka slanje“ ostaje.
+3. Uključiti punjač (AC charger): u roku od 15 sekundi operacija se šalje i oznaka nestaje.
+
+### Poznata ograničenja KT3
+
+- Bez mreže radi samo otkazivanje; plaćanje, nov zahtev i katalog zahtevaju server.
+- Traka veze se menja posle pokušaja razgovora sa serverom, a ne u trenutku gubitka mreže.
+- Ako server padne usred obrade, ključ ostaje zauzet bez odgovora, pa ponovljeni pokušaji dobijaju `409 kljuc_u_upotrebi` dok ključ ne istekne (24 sata).
+- Otkazivanje sačuvano bez mreže može da stigne posle roka za besplatno otkazivanje; tada važi vreme servera.
