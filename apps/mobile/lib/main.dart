@@ -4,6 +4,7 @@ import 'package:domain/domain.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:nivo_baterije/nivo_baterije.dart';
 
 import 'data/bezbedno_skladistenje_sesije.dart';
 import 'data/katalog_repository.dart';
@@ -15,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'data/drift_izvor_zakupa.dart';
 import 'data/lokalna_baza/lokalna_baza.dart';
+
 
 void main() => runApp(const RentALuxuryApp());
 
@@ -105,8 +107,10 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
         providers: [
           BlocProvider(
             create: (_) =>
-            LokalniZakupiBloc(izvor: _izvorZakupa)
-              ..add(const ZapocetoSlusanje()),
+            LokalniZakupiBloc(
+              izvor: _izvorZakupa,
+              baterija: PlatformaBaterije.instanca,
+            )..add(const ZapocetoSlusanje()),
           ),
         ],
         child: MaterialApp.router(

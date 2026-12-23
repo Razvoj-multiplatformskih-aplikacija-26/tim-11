@@ -1,0 +1,40 @@
+name: nivo_baterije
+description: Čita nivo baterije i da li se telefon puni; Android preko Kotlina, ostale platforme vraćaju "ne znam".
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.13.0
+  flutter: '>=3.38.0'
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_web_plugins:
+    sdk: flutter
+  domain:
+    path: ../../packages/domain
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  pigeon: 30.0.5
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: rs.raf.rentaluxury.nivo_baterije
+        pluginClass: NivoBaterijePlugin
+      ios:
+        dartPluginClass: NepoznataBaterija
+      windows:
+        dartPluginClass: NepoznataBaterija
+      macos:
+        dartPluginClass: NepoznataBaterija
+      linux:
+        dartPluginClass: NepoznataBaterija
+      web:
+        pluginClass: NepoznataBaterijaWeb
+        fileName: src/nepoznata_baterija_web.dart

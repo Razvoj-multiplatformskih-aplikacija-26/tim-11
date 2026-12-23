@@ -16,6 +16,7 @@ workspace:
   - apps/backoffice
   - packages/session_storage
   - packages/ui_text
+  - plugins/nivo_baterije
 
 
 dev_dependencies:

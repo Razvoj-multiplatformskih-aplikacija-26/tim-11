@@ -10,7 +10,7 @@ part 'lokalni_zakupi_state.dart';
 
 final class LokalniZakupiBloc
     extends Bloc<LokalniZakupiEvent, LokalniZakupiState> {
-  LokalniZakupiBloc({required this.izvor})
+  LokalniZakupiBloc({required this.izvor, this.baterija})
       : super(const LokalniZakupiState()) {
         on<ZapocetoSlusanje>(_slusaj);
         on<OsvezavanjeZakupaZatrazeno> (_osvezi);
@@ -29,6 +29,7 @@ final class LokalniZakupiBloc
   }
 
   final IzvorZakupa izvor;
+  final Baterija? baterija;
   Timer? _tajmer;
 
   Future<void> _slusaj(
@@ -38,10 +39,12 @@ final class LokalniZakupiBloc
   )async{
     add(const OsvezavanjeZakupaZatrazeno());
 
-    _tajmer ??= Timer.periodic(const Duration(seconds: 15), (_) {
-      if (state.snimak?.cekaju.isNotEmpty ?? false) {
-        add(const OsvezavanjeZakupaZatrazeno());
-      }
+    _tajmer ??= Timer.periodic(const Duration(seconds: 15), (_) async {
+      if (!(state.snimak?.cekaju.isNotEmpty ?? false)) return;
+      if (await _stedi()) return;
+      if (isClosed) return;
+
+      add(const OsvezavanjeZakupaZatrazeno());
     });
 
     await emit.forEach<SnimakZakupa?>(
@@ -108,6 +111,14 @@ final class LokalniZakupiBloc
   Future<void> close() {
     _tajmer?.cancel();
     return super.close();
+  }
+
+  Future<bool> _stedi() async {
+    try {
+      return (await baterija?.procitaj())?.stedi ?? false;
+    } on Exception {
+      return false;
+    }
   }
 
   bool _bezVeze(DomenskaGreska greska) =>

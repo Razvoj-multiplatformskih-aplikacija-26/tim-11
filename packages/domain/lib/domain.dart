@@ -13,3 +13,4 @@ export 'src/zakup/status_zakupa.dart';
 export 'src/zakup/zakup.dart';
 export 'src/zakup/zakup_repository.dart';
 export 'src/zakup/izvor_zakupa.dart';
+export 'src/uredjaj/baterija.dart';
