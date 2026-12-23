@@ -104,6 +104,7 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
                 final zakup = zakupi[i];
                 return ZakupKartica(
                   zakup: zakup,
+                  cekaSlanje: snimak.cekaju.contains(zakup.id),
                   onTap: () => context.push('/zakupi/${zakup.id.value}'),
                 );
               },

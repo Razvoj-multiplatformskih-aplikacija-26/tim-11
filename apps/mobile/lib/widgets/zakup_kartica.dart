@@ -3,15 +3,22 @@ import 'package:intl/intl.dart';
 import 'package:domain/domain.dart';
 import 'slika_predmeta.dart';
 import 'status_oznaka.dart';
+import 'oznaka_ceka_slanje.dart';
 
 
 final _datum = DateFormat('d. M. yyyy.');
 
-/// Jedan zakup u listi: predmet, datumi, cena i, dole desno, status
 class ZakupKartica extends StatelessWidget {
-  const ZakupKartica({super.key, required this.zakup, this.onTap});
+  const ZakupKartica({
+    super.key,
+    required this.zakup,
+    this.onTap,
+    this.cekaSlanje = false,
+  });
+
   final Zakup zakup;
   final VoidCallback? onTap;
+  final bool cekaSlanje;
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +34,13 @@ class ZakupKartica extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Gornji deo: ikonica + naziv, datumi, cena
               Row(
                 children: [
-                                      SlikaPredmeta(predmet: predmet, sirina: 64, visina: 64),
+                  if (cekaSlanje) ...[
+                    const OznakaCekaSlanje(),
+                    const SizedBox(width: 8),
+                  ],
+                  SlikaPredmeta(predmet: predmet, sirina: 64, visina: 64),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -53,7 +63,7 @@ class ZakupKartica extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-                             // Donji desni ugao
+
                 Align(
                   alignment: Alignment.bottomRight,
                   child: Row(

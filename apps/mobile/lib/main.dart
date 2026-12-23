@@ -57,6 +57,7 @@ class _RentALuxuryAppState extends State<RentALuxuryApp> {
   late final IzvorZakupa _izvorZakupa = DriftIzvorZakupa(
     baza: _baza,
     server: _zakupRepository,
+    korisnikId: () => _sesija.korisnikId,
   );
 
   late final NoviZakupRepository _noviZakupRepository = HttpNoviZakupRepository(

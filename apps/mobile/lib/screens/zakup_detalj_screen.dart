@@ -9,6 +9,7 @@ import '../widgets/slika_predmeta.dart';
 import '../widgets/status_oznaka.dart';
 import '../widgets/timeline_zakupa.dart';
 import '../widgets/traka_veze.dart';
+import '../widgets/oznaka_ceka_slanje.dart';
 
 final _datum = DateFormat('d. M. yyyy.');
 
@@ -25,6 +26,10 @@ class ZakupDetaljScreen extends StatelessWidget {
           prethodno.obavestenje != sledece.obavestenje,
       listener: (context, stanje) {
         final poruka = switch (stanje.obavestenje) {
+          AkcijaUspela(:final zakup)
+          when zakup.id == id &&
+              (stanje.snimak?.cekaju.contains(id) ?? false) =>
+          'Otkazivanje je sačuvano. Biće poslato kad server bude dostupan.',
           AkcijaUspela(:final zakup) when zakup.id == id =>
             switch (zakup.status) {
               Placen() => 'Zakup je plaćen.',
@@ -50,6 +55,7 @@ class ZakupDetaljScreen extends StatelessWidget {
               zakup: zakup,
               akcijaUToku: stanje.akcijaUToku != null,
               traka: TrakaVeze(stanje: stanje),
+              cekaSlanje: stanje.snimak?.cekaju.contains(id) ?? false,
             );
           }
         }
@@ -72,11 +78,13 @@ class _Sadrzaj extends StatelessWidget {
     required this.zakup,
     required this.akcijaUToku,
     required this.traka,
+    required this.cekaSlanje,
   });
 
   final Zakup zakup;
   final bool akcijaUToku;
   final Widget traka;
+  final bool cekaSlanje;
 
   bool get _mozeDaPlati =>
       imaPravoNaAkciju(
@@ -118,10 +126,27 @@ class _Sadrzaj extends StatelessWidget {
                 Text(predmet.brend, style: tekst.labelLarge),
                 Text(predmet.naziv, style: tekst.headlineSmall),
                 const SizedBox(height: 12),
+                const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: StatusOznaka(status: zakup.status),
+                  child: Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      StatusOznaka(status: zakup.status),
+                      if (cekaSlanje) const OznakaCekaSlanje(),
+                    ],
+                  ),
                 ),
+                if (cekaSlanje) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Otkazivanje je sačuvano na telefonu i biće poslato '
+                        'serveru čim bude dostupan.',
+                    style: tekst.bodySmall,
+                  ),
+                ],
+                const SizedBox(height: 16),
                 const SizedBox(height: 16),
                 _Red('Preuzimanje', _datum.format(zakup.datumOd)),
                 _Red('Vraćanje', _datum.format(zakup.datumDo)),
@@ -148,7 +173,7 @@ class _Sadrzaj extends StatelessWidget {
                     icon: const Icon(Icons.payment),
                     label: const Text('Plati'),
                   ),
-                if (_mozeDaOtkaze) ...[
+                if (_mozeDaOtkaze && !cekaSlanje) ...[
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     onPressed: akcijaUToku ? null : () => _otkazi(context),

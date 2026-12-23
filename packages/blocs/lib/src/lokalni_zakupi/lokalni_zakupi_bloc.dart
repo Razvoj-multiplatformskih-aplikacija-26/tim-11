@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:domain/domain.dart';
 import 'package:equatable/equatable.dart';
@@ -24,6 +26,7 @@ final class LokalniZakupiBloc
   }
 
   final IzvorZakupa izvor;
+  Timer? _tajmer;
 
   Future<void> _slusaj(
 
@@ -31,6 +34,13 @@ final class LokalniZakupiBloc
       Emitter<LokalniZakupiState> emit,
   )async{
     add(const OsvezavanjeZakupaZatrazeno());
+
+    _tajmer ??= Timer.periodic(const Duration(seconds: 15), (_) {
+      if (state.snimak?.cekaju.isNotEmpty ?? false) {
+        add(const OsvezavanjeZakupaZatrazeno());
+      }
+    });
+
     await emit.forEach<SnimakZakupa?>(
       izvor.posmatraj(),
       onData: (snimak) => state.saSnimkom(snimak),
@@ -91,6 +101,11 @@ final class LokalniZakupiBloc
     }
   }
 
+  @override
+  Future<void> close() {
+    _tajmer?.cancel();
+    return super.close();
+  }
 
   bool _bezVeze(DomenskaGreska greska) =>
       greska is ServerskaGreska && greska.kod == 'server_nedostupan';

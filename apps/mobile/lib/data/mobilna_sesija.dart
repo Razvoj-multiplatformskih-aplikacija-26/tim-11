@@ -1,6 +1,7 @@
 import 'package:api_client/api_client.dart';
 import 'package:api_contract/api_contract.dart';
 import 'package:session_storage/session_storage.dart';
+import 'dart:convert';
 
 final class MobilnaSesija {
   MobilnaSesija(this._api,this._skladiste);
@@ -22,6 +23,27 @@ final class MobilnaSesija {
     }
 
     return sesija.token;
+  }
+  String? get korisnikId {
+    final token = _sesija?.token;
+    if (token == null) return null;
+
+    final delovi = token.split('.');
+    if (delovi.length != 3) return null;
+
+    try {
+      final telo = utf8.decode(
+        base64Url.decode(base64Url.normalize(delovi[1])),
+      );
+
+      if (jsonDecode(telo) case {'sub': final String id}) {
+        return id;
+      }
+    } on FormatException {
+      return null;
+    }
+
+    return null;
   }
 
   Future<void> obnovi() async {

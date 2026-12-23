@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:api_contract/api_contract.dart';
 import 'package:api_mapping/api_mapping.dart';
@@ -12,11 +13,13 @@ final class DriftIzvorZakupa implements IzvorZakupa {
   DriftIzvorZakupa({
     required this.baza,
     required this.server,
+    required this.korisnikId,
     this.sada = DateTime.now,
   });
 
   final LokalnaBaza baza;
   final ZakupRepository server;
+  final String? Function() korisnikId;
   final DateTime Function() sada;
 
   @override
@@ -29,14 +32,31 @@ final class DriftIzvorZakupa implements IzvorZakupa {
       ..orderBy([(z) => OrderingTerm.desc(z.datumOd)]))
         .watch();
 
+    final red = (baza.select(baza.redOperacija)
+      ..where((o) => o.odbijanje.isNull()))
+        .watch();
+
+    final zakupiIRed = zakupi.combineLatest(
+      red,
+          (redovi, operacije) => (redovi: redovi, operacije: operacije),
+    );
+
     return osvezavanje.combineLatest(
-      zakupi,
-          (osvezeno, redovi) => osvezeno == null
-          ? null
-          : SnimakZakupa(
-        zakupi: [for (final red in redovi) _uZakup(red)],
-        osvezenoU: osvezeno.osvezenoU,
-      ),
+      zakupiIRed,
+          (osvezeno, podaci) {
+        if (osvezeno == null) return null;
+
+        final ja = korisnikId();
+
+        return SnimakZakupa(
+          zakupi: [for (final r in podaci.redovi) _uZakup(r)],
+          osvezenoU: osvezeno.osvezenoU,
+          cekaju: {
+            for (final o in podaci.operacije)
+              if (o.korisnikId == ja) ZakupId(o.zakupId),
+          },
+        );
+      },
     );
   }
 
@@ -46,6 +66,7 @@ final class DriftIzvorZakupa implements IzvorZakupa {
 
   @override
   Future<Rezultat<DateTime>> osvezi() async {
+    await posaljiRed();
     final odgovor = await server.preuzmiSveZakupe();
 
     switch (odgovor) {
@@ -89,8 +110,52 @@ final class DriftIzvorZakupa implements IzvorZakupa {
   );
 
   @override
-  Future<Rezultat<Zakup>> otkazi(ZakupId id) =>
-      _izvrsi(server.otkaziZakup(id));
+  Future<Rezultat<Zakup>> otkazi(ZakupId id) async {
+    final ja = korisnikId();
+    if (ja == null) {
+      return const Neuspeh(ServerskaGreska('potrebna_prijava'));
+    }
+
+    final sacuvan = await (baza.select(baza.sacuvaniZakupi)
+      ..where((z) => z.id.equals(id.value)))
+        .getSingleOrNull();
+
+    if (sacuvan == null) {
+      return const Neuspeh(ServerskaGreska('zakup_nije_pronadjen'));
+    }
+
+    await baza.transaction(() async {
+      final vecCeka = await (baza.select(baza.redOperacija)
+        ..where(
+              (o) =>
+          o.korisnikId.equals(ja) &
+          o.zakupId.equals(id.value) &
+          o.akcija.equals('otkazi') &
+          o.odbijanje.isNull(),
+        ))
+          .getSingleOrNull();
+
+      if (vecCeka != null) return;
+
+      await baza.into(baza.redOperacija).insert(
+        RedOperacijaCompanion.insert(
+          kljuc: _noviKljuc(),
+          korisnikId: ja,
+          zakupId: id.value,
+          akcija: 'otkazi',
+          napravljenoU: sada(),
+        ),
+      );
+    });
+
+    await posaljiRed();
+
+    final posle = await (baza.select(baza.sacuvaniZakupi)
+      ..where((z) => z.id.equals(id.value)))
+        .getSingleOrNull();
+
+    return Uspeh(_uZakup(posle ?? sacuvan));
+  }
 
   @override
   Future<void> obrisiSve() => baza.transaction(() async {
@@ -102,20 +167,91 @@ final class DriftIzvorZakupa implements IzvorZakupa {
     final rezultat = await poziv;
 
     if (rezultat case Uspeh(:final vrednost)) {
-      final dto = zakupZaApi(vrednost);
-
-      await baza
-          .into(baza.sacuvaniZakupi)
-          .insertOnConflictUpdate(
-        SacuvaniZakupiCompanion.insert(
-          id: dto.id,
-          datumOd: dto.datumOd,
-          ugovor: jsonEncode(dto.toJson()),
-        ),
-      );
+      await _sacuvaj(vrednost);
     }
 
     return rezultat;
   }
+
+  Future<void> _sacuvaj(Zakup zakup) {
+    final dto = zakupZaApi(zakup);
+
+    return baza.into(baza.sacuvaniZakupi).insertOnConflictUpdate(
+      SacuvaniZakupiCompanion.insert(
+        id: dto.id,
+        datumOd: dto.datumOd,
+        ugovor: jsonEncode(dto.toJson()),
+      ),
+    );
+  }
+
+  bool _saljem = false;
+
+
+  Future<void> posaljiRed() async {
+    if (_saljem) return;
+    _saljem = true;
+
+    try {
+      while (true) {
+        final ja = korisnikId();
+        if (ja == null) return;
+
+        final operacija = await (baza.select(baza.redOperacija)
+          ..where((o) => o.korisnikId.equals(ja) & o.odbijanje.isNull())
+          ..orderBy([(o) => OrderingTerm.asc(o.id)])
+          ..limit(1))
+            .getSingleOrNull();
+
+        if (operacija == null) return;
+
+        final rezultat = await server.otkaziZakup(
+          ZakupId(operacija.zakupId),
+          kljuc: operacija.kljuc,
+        );
+
+        switch (rezultat) {
+          case Uspeh(:final vrednost):
+            await baza.transaction(() async {
+              await _sacuvaj(vrednost);
+              await (baza.delete(baza.redOperacija)
+                ..where((o) => o.id.equals(operacija.id)))
+                  .go();
+            });
+
+          case Neuspeh(greska: ServerskaGreska(:final kod))
+          when _pokusajKasnije.contains(kod):
+            return;
+
+          case Neuspeh(:final greska):
+            await (baza.update(baza.redOperacija)
+              ..where((o) => o.id.equals(operacija.id)))
+                .write(
+              RedOperacijaCompanion(
+                odbijanje: Value(
+                  greska is ServerskaGreska ? greska.kod : 'odbijeno',
+                ),
+              ),
+            );
+        }
+      }
+    } finally {
+      _saljem = false;
+    }
+  }
+
+  static const _pokusajKasnije = {
+    'server_nedostupan',
+    'kljuc_u_upotrebi',
+    'neispravan_odgovor_servera',
+    'potrebna_prijava',
+  };
+
+  static final _slucajno = Random.secure();
+
+  static String _noviKljuc() => [
+    for (var i = 0; i < 16; i++)
+      _slucajno.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ].join();
 
 }
