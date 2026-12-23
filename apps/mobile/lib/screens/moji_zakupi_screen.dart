@@ -9,6 +9,7 @@ import '../text/poruke_gresaka.dart';
 import '../widgets/prijava_zakupca.dart';
 import '../widgets/zakup_kartica.dart';
 import '../widgets/traka_veze.dart';
+import '../widgets/kartica_odbijanja.dart';
 
 class MojiZakupiScreen extends StatefulWidget {
   const MojiZakupiScreen({super.key});
@@ -166,12 +167,23 @@ class _MojiZakupiScreenState extends State<MojiZakupiScreen> {
                   );
                 }
               },
-              builder: (context, stanje) => Column(
-                children: [
-                  TrakaVeze(stanje: stanje),
-                  Expanded(child: _sadrzaj(stanje)),
-                ],
+        builder: (context, stanje) => Column(
+          children: [
+            TrakaVeze(stanje: stanje),
+            for (final o in stanje.snimak?.odbijene ??
+                const <OdbijenaOperacija>[])
+              KarticaOdbijanja(
+                odbijena: o,
+                zakup: stanje.snimak!.zakupi
+                    .where((z) => z.id == o.zakupId)
+                    .firstOrNull,
+                onPotvrdi: () => context
+                    .read<LokalniZakupiBloc>()
+                    .add(OdbijanjePotvrdjeno(o.zakupId)),
               ),
+            Expanded(child: _sadrzaj(stanje)),
+          ],
+        ),
             ),
     );
   }

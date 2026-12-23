@@ -145,6 +145,10 @@ final class ZakupStore {
     );
     final zakup = zakupi.single;
 
+    if (akcija == AkcijaZakupa.otkazi && zakup.status is Otkazan) {
+      return Uspeh(zakup);
+    }
+
     final rezultat = switch (akcija) {
       AkcijaZakupa.otkazi => otkaziZakup(zakup, sada: sada),
       AkcijaZakupa.plati => platiZakup(zakup),

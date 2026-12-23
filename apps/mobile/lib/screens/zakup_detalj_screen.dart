@@ -10,6 +10,7 @@ import '../widgets/status_oznaka.dart';
 import '../widgets/timeline_zakupa.dart';
 import '../widgets/traka_veze.dart';
 import '../widgets/oznaka_ceka_slanje.dart';
+import '../widgets/kartica_odbijanja.dart';
 
 final _datum = DateFormat('d. M. yyyy.');
 
@@ -51,7 +52,19 @@ class ZakupDetaljScreen extends StatelessWidget {
       builder: (context, stanje) {
         for (final zakup in stanje.snimak?.zakupi ?? const <Zakup>[]) {
           if (zakup.id == id) {
+            final odbijena = stanje.snimak?.odbijene
+                .where((o) => o.zakupId == id)
+                .firstOrNull;
             return _Sadrzaj(
+              odbijanje: odbijena == null
+                  ? null
+                  : KarticaOdbijanja(
+                odbijena: odbijena,
+                zakup: zakup,
+                onPotvrdi: () => context
+                    .read<LokalniZakupiBloc>()
+                    .add(OdbijanjePotvrdjeno(id)),
+              ),
               zakup: zakup,
               akcijaUToku: stanje.akcijaUToku != null,
               traka: TrakaVeze(stanje: stanje),
@@ -79,12 +92,14 @@ class _Sadrzaj extends StatelessWidget {
     required this.akcijaUToku,
     required this.traka,
     required this.cekaSlanje,
+    this.odbijanje,
   });
 
   final Zakup zakup;
   final bool akcijaUToku;
   final Widget traka;
   final bool cekaSlanje;
+  final Widget? odbijanje;
 
   bool get _mozeDaPlati =>
       imaPravoNaAkciju(
@@ -112,6 +127,7 @@ class _Sadrzaj extends StatelessWidget {
       body: Column(
         children: [
           traka,
+          if (odbijanje case final kartica?) kartica,
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),

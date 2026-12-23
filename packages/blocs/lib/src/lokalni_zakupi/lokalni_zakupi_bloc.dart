@@ -23,6 +23,9 @@ final class LokalniZakupiBloc
         on<ObavestenjeProcitano>(
               (event, emit) => emit(state.copyWith(bezObavestenja: true)),
         );
+        on<OdbijanjePotvrdjeno>(
+              (event, emit) => izvor.potvrdiOdbijanje(event.id),
+        );
   }
 
   final IzvorZakupa izvor;

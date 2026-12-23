@@ -21,6 +21,9 @@ final class _LazniIzvor implements IzvorZakupa{
   Future<void> obrisiSve() async => bazaEmituje(null);
 
   @override
+  Future<void> potvrdiOdbijanje(ZakupId id) async {}
+
+  @override
   Future<Rezultat<DateTime>> osvezi() async{
     brojOsvezavanja++;
     return odgovor;

@@ -29,3 +29,9 @@ final class OtkazivanjeZakupaZatrazeno extends LokalniZakupiEvent {
 final class ObavestenjeProcitano extends LokalniZakupiEvent {
   const ObavestenjeProcitano();
 }
+
+final class OdbijanjePotvrdjeno extends LokalniZakupiEvent {
+  const OdbijanjePotvrdjeno(this.id);
+
+  final ZakupId id;
+}

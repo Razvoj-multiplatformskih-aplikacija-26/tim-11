@@ -33,7 +33,7 @@ final class DriftIzvorZakupa implements IzvorZakupa {
         .watch();
 
     final red = (baza.select(baza.redOperacija)
-      ..where((o) => o.odbijanje.isNull()))
+      ..orderBy([(o) => OrderingTerm.asc(o.id)]))
         .watch();
 
     final zakupiIRed = zakupi.combineLatest(
@@ -53,8 +53,17 @@ final class DriftIzvorZakupa implements IzvorZakupa {
           osvezenoU: osvezeno.osvezenoU,
           cekaju: {
             for (final o in podaci.operacije)
-              if (o.korisnikId == ja) ZakupId(o.zakupId),
+              if (o.korisnikId == ja && o.odbijanje == null)
+                ZakupId(o.zakupId),
           },
+          odbijene: [
+            for (final o in podaci.operacije)
+              if (o.korisnikId == ja && o.odbijanje != null)
+                OdbijenaOperacija(
+                  zakupId: ZakupId(o.zakupId),
+                  razlog: o.odbijanje!,
+                ),
+          ],
         );
       },
     );
@@ -162,6 +171,21 @@ final class DriftIzvorZakupa implements IzvorZakupa {
     await baza.delete(baza.sacuvaniZakupi).go();
     await baza.delete(baza.osvezavanja).go();
   });
+
+  @override
+  Future<void> potvrdiOdbijanje(ZakupId id) async {
+    final ja = korisnikId();
+    if (ja == null) return;
+
+    await (baza.delete(baza.redOperacija)
+      ..where(
+            (o) =>
+        o.korisnikId.equals(ja) &
+        o.zakupId.equals(id.value) &
+        o.odbijanje.isNotNull(),
+      ))
+        .go();
+  }
 
   Future<Rezultat<Zakup>> _izvrsi(Future<Rezultat<Zakup>> poziv) async {
     final rezultat = await poziv;
